@@ -1,0 +1,411 @@
+
+CELL 0 [markdown]
+# 02 · Exploratory Data Analysis 
+
+**Owner:** Person 2 (EDA)
+
+Step to follow :
+
+1. Load the clean data
+2. Set the correct order for ordered categories
+3. Plot the distribution of each numeric variable
+4. Plot the counts of each categorical variable
+5. Make a correlation heatmap
+6. Make bar charts of average AI risk by job title, industry and country
+7. Make boxplots of salary by education and by risk group
+8. Make a chart of hiring trend by automation level
+9. Run ANOVA tests: AI risk by job title and by industry, and salary by education
+10. Run a chi-square test: automation level vs. hiring trend
+11. Run Pearson correlations: AI risk vs. salary and vs. job growth
+12. Save the best charts for the slides
+13. Write a summary of the findings
+
+
+CELL 1 [code]
+%pip install seaborn
+%pip install scipy
+
+OUTPUT:
+Requirement already satisfied: seaborn in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (0.13.2)
+Requirement already satisfied: numpy!=1.24.0,>=1.20 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from seaborn) (2.5.3)
+Requirement already satisfied: pandas>=1.2 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from seaborn) (3.0.6)
+Requirement already satisfied: matplotlib!=3.6.1,>=3.4 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from seaborn) (3.11.2)
+Requirement already satisfied: contourpy>=1.0.1 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from matplotlib!=3.6.1,>=3.4->seaborn) (1.4.0)
+Requirement already satisfied: cycler>=0.10 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from matplotlib!=3.6.1,>=3.4->seaborn) (0.12.1)
+Requirement already satisfied: fonttools>=4.28.2 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from matplotlib!=3.6.1,>=3.4->seaborn) (4.68.0)
+Requirement already satisfied: kiwisolver>=1.3.1 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from matplotlib!=3.6.1,>=3.4->seaborn) (1.5.1)
+Requirement already satisfied: packaging>=20.0 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from matplotlib!=3.6.1,>=3.4->seaborn) (26.3)
+Requirement already satisfied: pillow>=9 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from matplotlib!=3.6.1,>=3.4->seaborn) (13.0.0)
+Requirement already satisfied: pyparsing>=3 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from matplotlib!=3.6.1,>=3.4->seaborn) (3.3.3)
+Requirement already satisfied: python-dateutil>=2.7 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from matplotlib!=3.6.1,>=3.4->seaborn) (2.9.0.post0)
+Requirement already satisfied: six>=1.5 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from python-dateutil>=2.7->matplotlib!=3.6.1,>=3.4->seaborn) (1.17.0)
+Note: you may need to restart the kernel to use updated packages.
+Requirement already satisfied: scipy in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (1.18.1)
+Requirement already satisfied: numpy<2.8,>=2.0.0 in /Users/mairaislam/.conda/envs/notebook-env/lib/python3.14/site-packages (from scipy) (2.5.3)
+Note: you may need to restart the kernel to use updated packages.
+
+
+CELL 2 [code]
+import pandas as pd
+import numpy as np 
+import matplotlib.pyplot as plt 
+import seaborn as sns
+from scipy import stats 
+
+CELL 3 [code]
+file = pd.read_csv('data/clean_data.csv')
+
+CELL 4 [code]
+file.shape
+OUTPUT:
+(3000, 42)
+
+CELL 5 [code]
+file['Risk_Group'].unique()
+
+OUTPUT:
+<StringArray>
+['Low', 'High', 'Medium']
+Length: 3, dtype: str
+
+CELL 6 [code]
+risk_order = ['Low','Medium','High']
+
+CELL 7 [code]
+file['Education_Level'].unique()
+OUTPUT:
+<StringArray>
+['PhD', 'Bachelor', 'High School', 'Master']
+Length: 4, dtype: str
+
+CELL 8 [code]
+education_order = ['High School','Bachelor','Master','PhD']
+
+CELL 9 [code]
+file['Automation_Level'].unique()
+OUTPUT:
+<StringArray>
+['Low', 'Medium', 'High']
+Length: 3, dtype: str
+
+CELL 10 [code]
+automation_order = ['Low','Medium','High']
+
+CELL 11 [code]
+file['AI_Tool_Usage'].unique()
+OUTPUT:
+<StringArray>
+['High', 'Moderate', 'Low']
+Length: 3, dtype: str
+
+CELL 12 [code]
+ai_tool_usage_order = ['Low','Moderate','High']
+
+CELL 13 [code]
+file['Experience_Group'].unique()
+OUTPUT:
+<StringArray>
+['0-5', '16-25', '6-15']
+Length: 3, dtype: str
+
+CELL 14 [code]
+experience_group_order = ['0-5', '6-15', '16-25']
+
+CELL 15 [code]
+file['Salary_Band'].unique()
+OUTPUT:
+<StringArray>
+['High', 'Upper-mid', 'Lower-mid', 'Low']
+Length: 4, dtype: str
+
+CELL 16 [code]
+salary_band_order = ['Low','Lower-mid','Upper-mid','High']
+
+CELL 17 [code]
+num_col = ['Years_Experience','AI_Replacement_Risk','Future_Demand_Score','Average_Salary_USD','Job_Growth_2030','Work_Hours_Per_Week','Performance_Score','Job_Satisfaction']
+
+CELL 18 [code]
+whole_number = ['Years_Experience','Job_Growth_2030','Work_Hours_Per_Week']
+for cols in num_col :
+    if cols in whole_number :
+        sns.histplot(data=file,x=cols,discrete=True)
+    else :
+        sns.histplot(data=file,x=cols)
+
+    plt.title(f'Histogram for : {cols}')
+    plt.show()
+    
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+
+CELL 19 [markdown]
+Finding: All 8 numeric variables have a roughly flat (uniform) distribution: every value range has about the same number of profiles. Real job data usually isn't shaped like this (for example, salaries usually have a long right tail, and there are fewer workers with very long experience). This supports the idea that the dataset is synthetic, and we will mention it as a limitation.
+
+CELL 20 [code]
+cat_cols = ['Job_Title', 'Industry', 'Country', 'Education_Level', 'Remote_Work_Possibility', 'Automation_Level', 'Company_Size', 'AI_Tool_Usage', 'Upskilling_Needed', 'Hiring_Trend_2026']
+
+
+CELL 21 [code]
+order_map = {'Education_Level' : education_order,
+             'Automation_Level' : automation_order,
+             'AI_Tool_Usage' : ai_tool_usage_order,
+            'Risk_Group' : risk_order}
+
+
+for cols in cat_cols :
+    sns.countplot(data=file,y=cols,order=order_map.get(cols))
+    plt.title(f'Count Plot for : {cols}')
+    plt.show()
+
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+
+CELL 22 [markdown]
+All 10 categorical variables are evenly balanced. For example, each job title has about 125–165 profiles, each country about 265–350, and each yes/no or 3-level column is split almost equally. Real-world data is rarely this balanced, which is more evidence that the dataset is synthetic. On the plus side, every group is large enough to compare fairly in our statistical tests.
+
+CELL 23 [code]
+correlation_matrix = file[num_col].corr()
+print(correlation_matrix)
+OUTPUT:
+                     Years_Experience  AI_Replacement_Risk  \
+Years_Experience             1.000000            -0.033668   
+AI_Replacement_Risk         -0.033668             1.000000   
+Future_Demand_Score         -0.047494             0.007761   
+Average_Salary_USD           0.012795            -0.006714   
+Job_Growth_2030             -0.023781             0.004887   
+Work_Hours_Per_Week         -0.010387             0.001582   
+Performance_Score            0.023758            -0.012806   
+Job_Satisfaction             0.018071             0.016181   
+
+                     Future_Demand_Score  Average_Salary_USD  Job_Growth_2030  \
+Years_Experience               -0.047494            0.012795        -0.023781   
+AI_Replacement_Risk             0.007761           -0.006714         0.004887   
+Future_Demand_Score             1.000000            0.005162         0.054455   
+Average_Salary_USD              0.005162            1.000000        -0.011723   
+Job_Growth_2030                 0.054455           -0.011723         1.000000   
+Work_Hours_Per_Week            -0.004530           -0.012034         0.001496   
+Performance_Score               0.018239           -0.009519        -0.011879   
+Job_Satisfaction                0.012901            0.017736         0.001757   
+
+                     Work_Hours_Per_Week  Performance_Score  Job_Satisfaction  
+Years_Experience               -0.010387           0.023758          0.018071  
+AI_Replacement_Risk             0.001582          -0.012806          0.016181  
+Future_Demand_Score            -0.004530           0.018239          0.012901  
+Average_Salary_USD             -0.012034          -0.009519          0.017736  
+Job_Growth_2030                 0.001496          -0.011879          0.001757  
+Work_Hours_Per_Week             1.000000           0.020974          0.014921  
+Performance_Score               0.020974           1.000000         -0.013037  
+Job_Satisfaction                0.014921          -0.013037          1.000000  
+
+
+CELL 24 [code]
+
+plt.Figure(figsize=(10,8))
+sns.heatmap(correlation_matrix,annot=True,fmt='.2f',cmap='coolwarm',vmin=1,vmax=1)
+plt.show()
+
+OUTPUT:
+<Figure size 640x480 with 2 Axes>
+
+CELL 25 [markdown]
+None of the 8 numeric variables are related to each other. Apart from the diagonal (each variable compared with itself), every correlation is between -0.05 and +0.06, which is close to zero. For example, a high AI replacement risk does not go with a lower salary, lower job growth, or lower satisfaction. This means no single number "predicts" another, and it fits our earlier finding that the data looks synthetic.
+
+CELL 26 [code]
+job_title_group = file.groupby('Job_Title')['AI_Replacement_Risk'].mean()
+job_title_group = job_title_group.sort_values(ascending=False)
+
+CELL 27 [code]
+plt.figure(figsize=(10,8))
+sns.barplot(x=job_title_group.values,y=job_title_group.index)
+plt.title('Average AI Replacement Risk by Job Title')
+plt.xlabel('Risk Score')
+plt.ylabel('Job Title')
+plt.show()
+OUTPUT:
+<Figure size 1000x800 with 1 Axes>
+
+CELL 28 [markdown]
+AI risk is similar across jobs, with DevOps and Cloud slightly higher
+
+CELL 29 [code]
+Industry_title_group = file.groupby('Industry')['AI_Replacement_Risk'].mean()
+Industry_title_group = Industry_title_group.sort_values(ascending=False)
+
+CELL 30 [code]
+plt.figure(figsize=(10,8))
+sns.barplot(x=Industry_title_group.values,y=Industry_title_group.index)
+plt.title('Average AI Replacement Risk by Industry')
+plt.xlabel('Risk Score')
+plt.ylabel('Industry')
+plt.show()
+OUTPUT:
+<Figure size 1000x800 with 1 Axes>
+
+CELL 31 [markdown]
+AI risk is almost the same in every industry (0.47–0.53)
+
+CELL 32 [code]
+Country_title_group = file.groupby('Country')['AI_Replacement_Risk'].mean()
+Country_title_group = Country_title_group.sort_values(ascending=False)
+
+CELL 33 [code]
+plt.figure(figsize=(10,8))
+sns.barplot(x=Country_title_group.values,y=Country_title_group.index)
+plt.title('Average AI Replacement Risk by Country')
+plt.xlabel('Risk Score')
+plt.ylabel('Country')
+plt.show()
+OUTPUT:
+<Figure size 1000x800 with 1 Axes>
+
+CELL 34 [markdown]
+AI risk is about the same in every country
+
+CELL 35 [markdown]
+Job title: DevOps Engineers (0.57) and Cloud Architects (0.56) have the highest risk, and UX Designers (0.46) and Data Scientists (0.47) the lowest. This is the biggest gap, at about 0.11.
+Industry: risk ranges only from about 0.47 (Healthcare) to 0.53 (Finance).
+Country: risk ranges only from about 0.48 (Singapore) to 0.53 (Pakistan).
+
+Job title shows the most variation, but all the differences are small. We will use ANOVA tests in Step 9 to check whether they are statistically significant or just due to chance.
+
+CELL 36 [code]
+sns.boxplot(data=file,x='Education_Level',y='Average_Salary_USD',order=order_map['Education_Level'])
+plt.title('Salaries Depending on The Education Level')
+plt.show()
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+
+CELL 37 [markdown]
+Education doesn't raise salary
+
+CELL 38 [code]
+sns.boxplot(data=file,x='Risk_Group',y='Average_Salary_USD',order=order_map['Risk_Group'])
+plt.title('Salaries Depending on Risk Group')
+plt.show()
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+
+CELL 39 [markdown]
+High-risk jobs don't pay less
+
+CELL 40 [markdown]
+Salary is almost the same across education levels (median about $125k–$129k) and across AI risk groups (about $125k–$132k). A PhD doesn't earn more than a High School graduate, and high-risk jobs don't pay less than low-risk ones. We'll confirm this with ANOVA in Step 9
+
+CELL 41 [code]
+sns.countplot(data=file, x='Automation_Level', hue='Hiring_Trend_2026', order=order_map['Automation_Level'])
+plt.title('Hiring trends and automation level')
+plt.show()
+OUTPUT:
+<Figure size 640x480 with 1 Axes>
+
+CELL 42 [markdown]
+Hiring trends are split almost evenly between Growing, Stable and Declining at every automation level. Jobs with high automation are not hired less. We'll test this with chi-square in Step 10.
+
+CELL 43 [code]
+groups = [g['AI_Replacement_Risk'] for _, g in file.groupby('Job_Title')]
+result = stats.f_oneway(*groups)
+print('p-value:', result.pvalue)
+OUTPUT:
+p-value: 0.01638642721239786
+
+
+CELL 44 [code]
+groups = [g['AI_Replacement_Risk'] for _, g in file.groupby('Industry')]
+result = stats.f_oneway(*groups)
+print('p-value:', result.pvalue)
+OUTPUT:
+p-value: 0.19580244766304417
+
+
+CELL 45 [code]
+groups = [g['Average_Salary_USD'] for _, g in file.groupby('Education_Level')]
+result = stats.f_oneway(*groups)
+print('p-value:', result.pvalue)
+OUTPUT:
+p-value: 0.4582975825403882
+
+
+CELL 46 [markdown]
+We used one-way ANOVA to check whether average values differ between groups, at a significance level of 0.05.
+
+AI risk by job title (p = 0.016): the p-value is below 0.05, so the differences between job titles are statistically significant. DevOps Engineers (0.57) and Cloud Architects (0.56) face the highest AI replacement risk, while UX Designers (0.46) and Data Scientists (0.47) face the lowest. However, the gap is small, only about 0.11 on a 0–1 scale, so job title has a real but weak effect.
+
+AI risk by industry (p = 0.196): the p-value is above 0.05, so we found no evidence that industry affects AI risk. The small differences in the bar chart (0.47–0.53) are likely due to chance.
+
+Salary by education (p = 0.458): the p-value is well above 0.05, so education level does not affect salary in this dataset. Workers with a PhD earn about the same as High School graduates. This is surprising, because in real life higher education usually goes with higher pay. It supports our earlier observation that the data is likely synthetic.
+
+Conclusion: out of the three tests, only job title shows a significant effect, and that effect is small. This answers part of research questions 1 and 3: the type of job matters slightly for AI risk, but industry and education do not.
+
+CELL 47 [code]
+table = pd.crosstab(file['Automation_Level'], file['Hiring_Trend_2026'])
+print(table)
+chi2, p, dof, expected = stats.chi2_contingency(table)
+print('p-value:', p)
+OUTPUT:
+Hiring_Trend_2026  Declining  Growing  Stable
+Automation_Level                             
+High                     318      322     312
+Low                      322      355     360
+Medium                   340      333     338
+p-value: 0.7135962297298747
+
+
+CELL 48 [markdown]
+the hiring trend is split almost evenly (about 310–360 jobs each) between Growing, Stable and Declining at every automation level. Jobs with high automation are not hired less than jobs with low automation. This goes against the common idea that automation reduces hiring, but it fits the rest of this dataset, where almost no variables are related.
+
+CELL 49 [code]
+r, p = stats.pearsonr(file['AI_Replacement_Risk'], file['Average_Salary_USD'])
+print('r:', r, '| p-value:', p)
+OUTPUT:
+r: -0.0067143722937694035 | p-value: 0.7131624191270732
+
+
+CELL 50 [code]
+r, p = stats.pearsonr(file['AI_Replacement_Risk'], file['Job_Growth_2030'])
+print('r:', r, '| p-value:', p)
+OUTPUT:
+r: 0.004886579115021971 | p-value: 0.7890541778299688
+
+
+CELL 51 [markdown]
+AI risk is not related to salary (r = -0.007, p = 0.713) or to job growth (r = 0.005, p = 0.789). Both correlations are close to zero and not significant. High-risk jobs don't pay less or grow more slowly.
+
+CELL 52 [markdown]
+Distributions: all 8 numeric variables are flat (uniform), and all categories are evenly balanced. This strongly suggests the data is synthetic.
+Correlations: every pair of numeric variables has a correlation below 0.06, which means there are no relationships.
+AI risk by group: DevOps Engineers (0.57) and Cloud Architects (0.56) have the highest risk, and UX Designers (0.46) the lowest. Differences between industries (0.47–0.53) and countries (0.48–0.53) are very small.
+Main finding: job title is the only factor that affects AI risk, and only slightly. Education, industry, automation level, salary and job growth show no relationship.
+For Person 3: because the variables are barely related, expect models to have R² near 0 and accuracy near 33%.
+Limitation: the data appears synthetic, so these results may not reflect real labour markets.

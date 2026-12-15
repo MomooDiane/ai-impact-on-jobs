@@ -1,0 +1,79 @@
+# AI Impact on Jobs
+
+Master's Data Science Engineering with Python group project: data preparation, exploratory analysis, machine learning, and an interactive Streamlit dashboard.
+
+The dashboard explores 3,000 supplied profiles across 20 occupations and 10 countries. It makes the evidence and limitations visible: the risk scores were already in the original CSV, their estimation method is undocumented, and the tested models performed around baseline levels. This is an academic data exploration, not a validated personal career-risk predictor.
+
+## Run the dashboard locally
+
+Install **Python 3.12** and Git, then clone this repository. For a private repository, your GitHub account needs access; alternatively use **Code → Download ZIP** after signing in.
+
+```sh
+git clone https://github.com/MomooDiane/ai-impact-on-jobs.git
+cd ai-impact-on-jobs
+python3.12 -m venv .venv
+```
+
+Activate the environment on macOS/Linux:
+
+```sh
+source .venv/bin/activate
+```
+
+Or on Windows PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+Then install dependencies and launch:
+
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run ai_jobs_dashboard/app.py
+```
+
+Open **http://localhost:8501**. Stop the server with **Ctrl+C**. No API keys, database, model download, or notebook execution are needed. If port 8501 is occupied, add `--server.port 8502` and open the printed URL.
+
+If you downloaded the ZIP, extract it and open a terminal in the extracted repository directory before creating the environment. If `python3.12` is unavailable but `python` or `python3` is Python 3.12, use that executable instead.
+
+## Dashboard navigation
+
+- **Overview:** full-file findings, risk-score distribution, and hiring-label balance.
+- **Explore profiles:** filters, visible group sizes and score spread, salary distributions, and relationships with salary, growth, or demand.
+- **Skills & upskilling:** listed skill frequencies and upskilling shares.
+- **Test the evidence:** statistics, model baselines, train/test comparison, signed importance, and optional clusters.
+- **Methods & data:** source lineage, definitions, model parameters, searchable profiles, and CSV exports.
+
+Profile filters persist across exploration pages. Blank filter fields include all values. Overview and Test the evidence always retain the full-file/original evaluation scope. Table downloads follow filters, search, and selected columns; statistical downloads retain full-file scope.
+
+## Repository contents
+
+| Path | Contents |
+| --- | --- |
+| `ai_jobs_dashboard/` | Streamlit application, bundled CSVs, charts, audit reports, screenshots, and tests |
+| `project_review/analysis/` | Original cleaning and EDA notebooks, raw/clean data, dictionary, and notebook text extracts |
+| `project_review/modeling/` | Original modeling notebook, exported metrics/figures, and saved model |
+| `source_archives/` | Original ZIP files supplied by the team |
+| `.streamlit/config.toml` | Theme and server configuration used when launching from the repository root |
+| `docs/dashboard-checks.yml` | Optional GitHub Actions test-workflow template |
+
+The source archive also includes an unrelated Formula 1 notebook. It is retained for archive completeness and is not used by the dashboard. The dashboard's source data and exported results are bundled and require no live services. Original notebooks are preserved as supplied and may need separate dependencies or relative-path adjustments to rerun.
+
+## Verification
+
+From the activated repository environment:
+
+```sh
+cd ai_jobs_dashboard
+python -m unittest -v test_dashboard.py
+```
+
+An optional Actions configuration is provided at `docs/dashboard-checks.yml`. To enable it later, place it at `.github/workflows/check-dashboard.yml` using a GitHub login with workflow permission. It is currently a template, not an active CI workflow.
+
+The 10 checks cover source totals and boundaries, filter intersections and persistence, small-group warnings, statistical calculations, signed importance, navigation, and searchable selected-column data. Browser checks additionally verified desktop/narrow layouts and a filtered CSV download. See the [dashboard README](ai_jobs_dashboard/README.md), [BIE audit](ai_jobs_dashboard/BIE_INSIGHT_AUDIT.md), and [adversarial review](ai_jobs_dashboard/DASHBOARD_ADVERSARIAL_REVIEW.md).
+
+## Deployment and teammate access
+
+The application is prepared for **Streamlit Community Cloud**. See [DEPLOYMENT.md](DEPLOYMENT.md) for the exact entrypoint, Python version, sharing configuration, and update process. Deployment status will be recorded there once the account connection and deployment are complete.

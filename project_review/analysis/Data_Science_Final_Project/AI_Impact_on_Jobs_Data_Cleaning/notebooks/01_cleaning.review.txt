@@ -1,0 +1,362 @@
+
+CELL 0 [markdown]
+# 01 · Data Cleaning & Preparation
+**Project:** AI and the Future of Work: Which Jobs Are Most at Risk by 2030?
+**Owner:** Person 1 (Data Engineer)
+
+Steps:
+1. Load the raw data
+2. Check data types
+3. Check missing values and duplicates
+4. Check value ranges and outliers
+5. Check categories for spelling mistakes and extra spaces
+6. Write a data dictionary
+7. Create new features
+8. Save `clean_data.csv`
+
+CELL 1 [code]
+import pandas as pd
+import numpy as np
+
+raw = pd.read_csv('../data/AI_Impact_on_Jobs_2030.csv')
+print('Rows:', raw.shape[0], '| Columns:', raw.shape[1])
+raw.head()
+OUTPUT:
+Rows: 3000 | Columns: 20
+
+OUTPUT:
+  Employee_ID              Job_Title    Industry Country Education_Level  \
+0  AIJ-100000          Data Engineer  Healthcare   Japan             PhD   
+1  AIJ-100001     Healthcare Analyst      Retail      UK        Bachelor   
+2  AIJ-100002          HR Specialist   Education  Canada     High School   
+3  AIJ-100003  Cybersecurity Analyst  Government      UK        Bachelor   
+4  AIJ-100004     Healthcare Analyst   Education     UAE             PhD   
+
+   Years_Experience  AI_Replacement_Risk  Future_Demand_Score  \
+0                 1                 0.25                 0.78   
+1                24                 0.73                 0.33   
+2                21                 0.80                 0.69   
+3                 5                 0.29                 0.94   
+4                20                 0.11                 0.92   
+
+  Remote_Work_Possibility  Average_Salary_USD  \
+0                     Yes              207392   
+1                      No              140785   
+2                     Yes              124800   
+3                      No              199878   
+4                      No              178682   
+
+                                     Required_Skills Automation_Level  \
+0               Python, Communication, Deep Learning              Low   
+1  Deep Learning, Azure, Communication, TensorFlo...              Low   
+2  Kubernetes, Cloud Computing, TensorFlow, SQL, ...           Medium   
+3  Excel, Kubernetes, Prompt Engineering, Leadership           Medium   
+4         SQL, Leadership, TensorFlow, Cybersecurity              Low   
+
+   Job_Growth_2030  Work_Hours_Per_Week Company_Size AI_Tool_Usage  \
+0                3                   37   Enterprise          High   
+1               -5                   42      Startup      Moderate   
+2               -5                   57      Startup           Low   
+3                7                   59   Enterprise          High   
+4                6                   34      Startup          High   
+
+   Performance_Score Upskilling_Needed  Job_Satisfaction Hiring_Trend_2026  
+0               2.08               Yes              3.86           Growing  
+1               4.54                No              4.23           Growing  
+2               3.14                No              3.54            Stable  
+3               3.67                No              4.37         Declining  
+4               3.68                No              3.99            Stable  
+
+CELL 2 [markdown]
+## 1. Data types
+
+CELL 3 [code]
+raw.dtypes.to_frame('Data type')
+OUTPUT:
+                        Data type
+Employee_ID                   str
+Job_Title                     str
+Industry                      str
+Country                       str
+Education_Level               str
+Years_Experience            int64
+AI_Replacement_Risk       float64
+Future_Demand_Score       float64
+Remote_Work_Possibility       str
+Average_Salary_USD          int64
+Required_Skills               str
+Automation_Level              str
+Job_Growth_2030             int64
+Work_Hours_Per_Week         int64
+Company_Size                  str
+AI_Tool_Usage                 str
+Performance_Score         float64
+Upskilling_Needed             str
+Job_Satisfaction          float64
+Hiring_Trend_2026             str
+
+CELL 4 [markdown]
+## 2. Missing values and duplicates
+
+CELL 5 [code]
+print('Missing values per column:')
+print(raw.isna().sum().to_string())
+print()
+print('Total missing values:', raw.isna().sum().sum())
+print('Duplicate rows:      ', raw.duplicated().sum())
+print('Duplicate IDs:       ', raw['Employee_ID'].duplicated().sum())
+OUTPUT:
+Missing values per column:
+Employee_ID                0
+Job_Title                  0
+Industry                   0
+Country                    0
+Education_Level            0
+Years_Experience           0
+AI_Replacement_Risk        0
+Future_Demand_Score        0
+Remote_Work_Possibility    0
+Average_Salary_USD         0
+Required_Skills            0
+Automation_Level           0
+Job_Growth_2030            0
+Work_Hours_Per_Week        0
+Company_Size               0
+AI_Tool_Usage              0
+Performance_Score          0
+Upskilling_Needed          0
+Job_Satisfaction           0
+Hiring_Trend_2026          0
+
+Total missing values: 0
+Duplicate rows:       0
+Duplicate IDs:        0
+
+
+CELL 6 [markdown]
+## 3. Value ranges and outliers (IQR rule)
+A value is an outlier if it is more than 1.5 × IQR below Q1 or above Q3.
+
+CELL 7 [code]
+num_cols = raw.select_dtypes('number').columns.tolist()
+q1, q3 = raw[num_cols].quantile(0.25), raw[num_cols].quantile(0.75)
+iqr = q3 - q1
+summary = raw[num_cols].describe().T[['min', 'mean', 'max']].round(2)
+summary['Outliers'] = ((raw[num_cols] < q1 - 1.5 * iqr) | (raw[num_cols] > q3 + 1.5 * iqr)).sum()
+summary
+OUTPUT:
+                          min       mean        max  Outliers
+Years_Experience         0.00      12.38      25.00         0
+AI_Replacement_Risk      0.05       0.50       0.95         0
+Future_Demand_Score      0.20       0.60       0.99         0
+Average_Salary_USD   30221.00  126641.75  219998.00         0
+Job_Growth_2030        -10.00      17.24      45.00         0
+Work_Hours_Per_Week     30.00      44.77      60.00         0
+Performance_Score        2.00       3.51       5.00         0
+Job_Satisfaction         1.00       3.03       5.00         0
+
+CELL 8 [code]
+# Logical checks: values must be inside their allowed ranges
+checks = {
+    'AI_Replacement_Risk between 0 and 1': raw['AI_Replacement_Risk'].between(0, 1).all(),
+    'Future_Demand_Score between 0 and 1': raw['Future_Demand_Score'].between(0, 1).all(),
+    'Years_Experience not negative':       (raw['Years_Experience'] >= 0).all(),
+    'Salary positive':                     (raw['Average_Salary_USD'] > 0).all(),
+    'Performance_Score between 1 and 5':   raw['Performance_Score'].between(1, 5).all(),
+    'Job_Satisfaction between 1 and 5':    raw['Job_Satisfaction'].between(1, 5).all(),
+    'Work hours between 0 and 80':         raw['Work_Hours_Per_Week'].between(0, 80).all(),
+}
+for k, v in checks.items():
+    print(('PASS  ' if v else 'FAIL  ') + k)
+OUTPUT:
+PASS  AI_Replacement_Risk between 0 and 1
+PASS  Future_Demand_Score between 0 and 1
+PASS  Years_Experience not negative
+PASS  Salary positive
+PASS  Performance_Score between 1 and 5
+PASS  Job_Satisfaction between 1 and 5
+PASS  Work hours between 0 and 80
+
+
+CELL 9 [markdown]
+## 4. Categorical columns: spelling and extra spaces
+
+CELL 10 [code]
+cat_cols = ['Job_Title', 'Industry', 'Country', 'Education_Level', 'Remote_Work_Possibility',
+            'Automation_Level', 'Company_Size', 'AI_Tool_Usage', 'Upskilling_Needed', 'Hiring_Trend_2026']
+df = raw.copy()
+for c in cat_cols + ['Required_Skills']:
+    df[c] = df[c].str.strip()          # remove extra spaces (safety step)
+for c in cat_cols:
+    print(f"{c:25s} {df[c].nunique():>2} values: {sorted(df[c].unique())}")
+OUTPUT:
+Job_Title                 20 values: ['AI Engineer', 'Blockchain Developer', 'Business Analyst', 'Cloud Architect', 'Cybersecurity Analyst', 'Data Engineer', 'Data Scientist', 'DevOps Engineer', 'Digital Marketer', 'Financial Analyst', 'HR Specialist', 'Healthcare Analyst', 'IoT Specialist', 'Machine Learning Engineer', 'Product Manager', 'Prompt Engineer', 'Robotics Engineer', 'Software Developer', 'Teacher', 'UX Designer']
+Industry                  10 values: ['Education', 'Energy', 'Finance', 'Government', 'Healthcare', 'Manufacturing', 'Media', 'Retail', 'Technology', 'Transportation']
+Country                   10 values: ['Australia', 'Canada', 'Germany', 'India', 'Japan', 'Pakistan', 'Singapore', 'UAE', 'UK', 'USA']
+Education_Level            4 values: ['Bachelor', 'High School', 'Master', 'PhD']
+Remote_Work_Possibility    3 values: ['Hybrid', 'No', 'Yes']
+Automation_Level           3 values: ['High', 'Low', 'Medium']
+Company_Size               3 values: ['Enterprise', 'Medium', 'Startup']
+AI_Tool_Usage              3 values: ['High', 'Low', 'Moderate']
+Upskilling_Needed          2 values: ['No', 'Yes']
+Hiring_Trend_2026          3 values: ['Declining', 'Growing', 'Stable']
+
+
+CELL 11 [markdown]
+All categories are spelled consistently, so nothing needs to be merged or fixed.
+
+CELL 12 [markdown]
+## 5. Data dictionary
+
+CELL 13 [code]
+dictionary = pd.DataFrame([
+ ('Employee_ID', 'ID', 'Unique profile ID'),
+ ('Job_Title', 'Category', 'One of 20 job titles'),
+ ('Industry', 'Category', 'One of 10 industries'),
+ ('Country', 'Category', 'One of 10 countries'),
+ ('Education_Level', 'Ordered category', 'High School < Bachelor < Master < PhD'),
+ ('Years_Experience', 'Integer', 'Years of work experience (0-25)'),
+ ('AI_Replacement_Risk', 'Number 0-1', 'Estimated chance the job is replaced by AI (higher = more risk)'),
+ ('Future_Demand_Score', 'Number 0-1', 'Expected future demand for the job (higher = more demand)'),
+ ('Remote_Work_Possibility', 'Category', 'Yes / No / Hybrid'),
+ ('Average_Salary_USD', 'Integer', 'Average yearly salary in US dollars'),
+ ('Required_Skills', 'Text list', 'Comma-separated list of skills'),
+ ('Automation_Level', 'Ordered category', 'How much of the job is already automated: Low / Medium / High'),
+ ('Job_Growth_2030', 'Integer (%)', 'Projected job growth to 2030 in percent (-10 to +45)'),
+ ('Work_Hours_Per_Week', 'Integer', 'Weekly working hours (30-60)'),
+ ('Company_Size', 'Category', 'Startup / Medium / Enterprise'),
+ ('AI_Tool_Usage', 'Ordered category', 'How much the worker uses AI tools: Low / Moderate / High'),
+ ('Performance_Score', 'Number 2-5', 'Performance rating'),
+ ('Upskilling_Needed', 'Yes/No', 'Whether the worker needs new skills'),
+ ('Job_Satisfaction', 'Number 1-5', 'Job satisfaction rating'),
+ ('Hiring_Trend_2026', 'Category', 'Growing / Stable / Declining hiring in 2026'),
+ ('Risk_Group', 'New feature', 'AI risk: Low < 0.35, Medium 0.35-0.65, High > 0.65'),
+ ('Experience_Group', 'New feature', '0-5, 6-15, 16-25 years'),
+ ('Salary_Band', 'New feature', 'Salary quartiles: Low, Lower-mid, Upper-mid, High'),
+ ('Skill_Count', 'New feature', 'Number of skills listed for the job'),
+ ('Skill_<name>', 'New feature (18 columns)', '1 if the job needs that skill, 0 if not'),
+], columns=['Column', 'Type', 'Meaning'])
+dictionary.to_csv('../data/data_dictionary.csv', index=False)
+dictionary
+OUTPUT:
+                     Column                      Type  \
+0               Employee_ID                        ID   
+1                 Job_Title                  Category   
+2                  Industry                  Category   
+3                   Country                  Category   
+4           Education_Level          Ordered category   
+5          Years_Experience                   Integer   
+6       AI_Replacement_Risk                Number 0-1   
+7       Future_Demand_Score                Number 0-1   
+8   Remote_Work_Possibility                  Category   
+9        Average_Salary_USD                   Integer   
+10          Required_Skills                 Text list   
+11         Automation_Level          Ordered category   
+12          Job_Growth_2030               Integer (%)   
+13      Work_Hours_Per_Week                   Integer   
+14             Company_Size                  Category   
+15            AI_Tool_Usage          Ordered category   
+16        Performance_Score                Number 2-5   
+17        Upskilling_Needed                    Yes/No   
+18         Job_Satisfaction                Number 1-5   
+19        Hiring_Trend_2026                  Category   
+20               Risk_Group               New feature   
+21         Experience_Group               New feature   
+22              Salary_Band               New feature   
+23              Skill_Count               New feature   
+24             Skill_<name>  New feature (18 columns)   
+
+                                              Meaning  
+0                                   Unique profile ID  
+1                                One of 20 job titles  
+2                                One of 10 industries  
+3                                 One of 10 countries  
+4               High School < Bachelor < Master < PhD  
+5                     Years of work experience (0-25)  
+6   Estimated chance the job is replaced by AI (hi...  
+7   Expected future demand for the job (higher = m...  
+8                                   Yes / No / Hybrid  
+9                 Average yearly salary in US dollars  
+10                     Comma-separated list of skills  
+11  How much of the job is already automated: Low ...  
+12  Projected job growth to 2030 in percent (-10 t...  
+13                       Weekly working hours (30-60)  
+14                      Startup / Medium / Enterprise  
+15  How much the worker uses AI tools: Low / Moder...  
+16                                 Performance rating  
+17                Whether the worker needs new skills  
+18                            Job satisfaction rating  
+19        Growing / Stable / Declining hiring in 2026  
+20  AI risk: Low < 0.35, Medium 0.35-0.65, High > ...  
+21                             0-5, 6-15, 16-25 years  
+22  Salary quartiles: Low, Lower-mid, Upper-mid, High  
+23                Number of skills listed for the job  
+24            1 if the job needs that skill, 0 if not  
+
+CELL 14 [markdown]
+## 6. Create new features
+
+CELL 15 [code]
+# Risk group
+df['Risk_Group'] = pd.cut(df['AI_Replacement_Risk'], bins=[0, 0.35, 0.65, 1],
+                          labels=['Low', 'Medium', 'High'], include_lowest=True)
+# Experience group
+df['Experience_Group'] = pd.cut(df['Years_Experience'], bins=[-1, 5, 15, 25], labels=['0-5', '6-15', '16-25'])
+# Salary band (4 equal-sized groups)
+df['Salary_Band'] = pd.qcut(df['Average_Salary_USD'], 4, labels=['Low', 'Lower-mid', 'Upper-mid', 'High'])
+# Number of skills
+skills = df['Required_Skills'].str.split(r',\s*')
+df['Skill_Count'] = skills.str.len()
+# One yes/no column for each skill
+all_skills = sorted({s for lst in skills for s in lst})
+for s in all_skills:
+    df['Skill_' + s.replace(' ', '_')] = skills.apply(lambda lst: int(s in lst))
+
+print('Skills found:', len(all_skills), '->', all_skills)
+print('New shape:', df.shape)
+for c in ['Risk_Group', 'Experience_Group', 'Salary_Band']:
+    print(c, df[c].value_counts().sort_index().to_dict())
+OUTPUT:
+Skills found: 18 -> ['AWS', 'Azure', 'Cloud Computing', 'Communication', 'Cybersecurity', 'Data Visualization', 'Deep Learning', 'Docker', 'Excel', 'Kubernetes', 'Leadership', 'Machine Learning', 'Project Management', 'Prompt Engineering', 'PyTorch', 'Python', 'SQL', 'TensorFlow']
+New shape: (3000, 42)
+Risk_Group {'Low': 1007, 'Medium': 990, 'High': 1003}
+Experience_Group {'0-5': 704, '6-15': 1164, '16-25': 1132}
+Salary_Band {'Low': 750, 'Lower-mid': 750, 'Upper-mid': 750, 'High': 750}
+
+
+CELL 16 [code]
+df[['AI_Replacement_Risk', 'Risk_Group', 'Years_Experience', 'Experience_Group', 'Average_Salary_USD', 'Salary_Band', 'Skill_Count']].head()
+OUTPUT:
+   AI_Replacement_Risk Risk_Group  Years_Experience Experience_Group  \
+0                 0.25        Low                 1              0-5   
+1                 0.73       High                24            16-25   
+2                 0.80       High                21            16-25   
+3                 0.29        Low                 5              0-5   
+4                 0.11        Low                20            16-25   
+
+   Average_Salary_USD Salary_Band  Skill_Count  
+0              207392        High            3  
+1              140785   Upper-mid            6  
+2              124800   Lower-mid            6  
+3              199878        High            4  
+4              178682        High            4  
+
+CELL 17 [markdown]
+## 7. Final check and save
+
+CELL 18 [code]
+assert df.isna().sum().sum() == 0, 'Missing values found!'
+assert len(df) == len(raw), 'Rows were lost!'
+df.to_csv('../data/clean_data.csv', index=False)
+print('Saved data/clean_data.csv:', df.shape[0], 'rows,', df.shape[1], 'columns')
+OUTPUT:
+Saved data/clean_data.csv: 3000 rows, 42 columns
+
+
+CELL 19 [markdown]
+## Summary
+- **3,000 rows, 20 original columns.** No missing values, no duplicates, no outliers, and every value is inside its allowed range. No rows were removed.
+- Text columns were trimmed of extra spaces, and all categories are spelled consistently.
+- **New features (22 columns):** `Risk_Group`, `Experience_Group`, `Salary_Band`, `Skill_Count`, and 18 `Skill_*` yes/no columns.
+- **Output:** `data/clean_data.csv` (3,000 × 42) and `data/data_dictionary.csv`.
+- Note: the data is unusually clean and balanced, which suggests it is synthetic.

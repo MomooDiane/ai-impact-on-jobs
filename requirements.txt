@@ -1,0 +1,1 @@
+-r ai_jobs_dashboard/requirements.txt

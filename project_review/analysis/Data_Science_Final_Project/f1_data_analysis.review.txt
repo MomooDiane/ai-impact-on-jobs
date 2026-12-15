@@ -1,0 +1,1158 @@
+
+CELL 0 [code]
+import pandas as pd 
+import numpy as np
+import matplotlib.pyplot as plt
+OUTPUT:
+Matplotlib is building the font cache; this may take a moment.
+
+
+CELL 1 [code]
+drivers_data = pd.read_csv('drivers.csv', na_values=r"\N")
+results = pd.read_csv('results.csv',na_values=r"\N")
+races = pd.read_csv('races.csv',na_values=r'\N')
+status = pd.read_csv('status.csv',na_values=r'\N')
+constructors = pd.read_csv('constructors.csv',na_values=r'\N')
+circuits = pd.read_csv('circuits.csv',na_values=r'\N')
+
+CELL 2 [code]
+print(drivers_data.head())
+drivers_data.drop(columns=['url'],inplace = True)
+print(drivers_data.columns.values)
+drivers_data.info()
+OUTPUT:
+   driverId   driverRef  number code  forename     surname         dob  \
+0         1    hamilton    44.0  HAM     Lewis    Hamilton  1985-01-07   
+1         2    heidfeld     NaN  HEI      Nick    Heidfeld  1977-05-10   
+2         3     rosberg     6.0  ROS      Nico     Rosberg  1985-06-27   
+3         4      alonso    14.0  ALO  Fernando      Alonso  1981-07-29   
+4         5  kovalainen     NaN  KOV    Heikki  Kovalainen  1981-10-19   
+
+  nationality                                             url  
+0     British     http://en.wikipedia.org/wiki/Lewis_Hamilton  
+1      German      http://en.wikipedia.org/wiki/Nick_Heidfeld  
+2      German       http://en.wikipedia.org/wiki/Nico_Rosberg  
+3     Spanish    http://en.wikipedia.org/wiki/Fernando_Alonso  
+4     Finnish  http://en.wikipedia.org/wiki/Heikki_Kovalainen  
+['driverId' 'driverRef' 'number' 'code' 'forename' 'surname' 'dob'
+ 'nationality']
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 861 entries, 0 to 860
+Data columns (total 8 columns):
+ #   Column       Non-Null Count  Dtype  
+---  ------       --------------  -----  
+ 0   driverId     861 non-null    int64  
+ 1   driverRef    861 non-null    object 
+ 2   number       59 non-null     float64
+ 3   code         104 non-null    object 
+ 4   forename     861 non-null    object 
+ 5   surname      861 non-null    object 
+ 6   dob          861 non-null    object 
+ 7   nationality  861 non-null    object 
+dtypes: float64(1), int64(1), object(6)
+memory usage: 53.9+ KB
+
+
+CELL 3 [code]
+drivers_data['driverRef'] = drivers_data['driverRef'].astype('string')
+drivers_data['number'] = drivers_data['number'].replace(r'\N',np.nan)
+drivers_data['number'] = pd.to_numeric(drivers_data['number'])
+drivers_data['code'] = drivers_data['code'].astype('string')
+drivers_data['forename'] = drivers_data['forename'].astype('string')
+drivers_data['surname'] = drivers_data['surname'].astype('string')
+drivers_data['dob'] = pd.to_datetime(drivers_data['dob'])
+drivers_data['nationality'] = drivers_data['nationality'].astype('string')
+
+
+
+drivers_data.dtypes
+OUTPUT:
+driverId                int64
+driverRef      string[python]
+number                float64
+code           string[python]
+forename       string[python]
+surname        string[python]
+dob            datetime64[ns]
+nationality    string[python]
+dtype: object
+
+CELL 4 [code]
+print('Null Values : \n ', drivers_data.isna().sum())
+print('Duplicated values : \n ', drivers_data.duplicated())
+
+OUTPUT:
+Null Values : 
+  driverId         0
+driverRef        0
+number         802
+code           757
+forename         0
+surname          0
+dob              0
+nationality      0
+dtype: int64
+Duplicated values : 
+  0      False
+1      False
+2      False
+3      False
+4      False
+       ...  
+856    False
+857    False
+858    False
+859    False
+860    False
+Length: 861, dtype: bool
+
+
+CELL 5 [code]
+drivers_data = drivers_data.drop(columns=["number","code"],errors="ignore")
+drivers_data.info()
+OUTPUT:
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 861 entries, 0 to 860
+Data columns (total 6 columns):
+ #   Column       Non-Null Count  Dtype         
+---  ------       --------------  -----         
+ 0   driverId     861 non-null    int64         
+ 1   driverRef    861 non-null    string        
+ 2   forename     861 non-null    string        
+ 3   surname      861 non-null    string        
+ 4   dob          861 non-null    datetime64[ns]
+ 5   nationality  861 non-null    string        
+dtypes: datetime64[ns](1), int64(1), string(4)
+memory usage: 40.5 KB
+
+
+CELL 6 [code]
+print(results.head())
+print(results.info())
+OUTPUT:
+   resultId  raceId  driverId  constructorId  number  grid  position  \
+0         1      18         1              1    22.0     1       1.0   
+1         2      18         2              2     3.0     5       2.0   
+2         3      18         3              3     7.0     7       3.0   
+3         4      18         4              4     5.0    11       4.0   
+4         5      18         5              1    23.0     3       5.0   
+
+  positionText  positionOrder  points  laps         time  milliseconds  \
+0            1              1    10.0    58  1:34:50.616     5690616.0   
+1            2              2     8.0    58       +5.478     5696094.0   
+2            3              3     6.0    58       +8.163     5698779.0   
+3            4              4     5.0    58      +17.181     5707797.0   
+4            5              5     4.0    58      +18.014     5708630.0   
+
+   fastestLap  rank fastestLapTime  fastestLapSpeed  statusId  
+0        39.0   2.0       1:27.452          218.300         1  
+1        41.0   3.0       1:27.739          217.586         1  
+2        41.0   5.0       1:28.090          216.719         1  
+3        58.0   7.0       1:28.603          215.464         1  
+4        43.0   1.0       1:27.418          218.385         1  
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 26759 entries, 0 to 26758
+Data columns (total 18 columns):
+ #   Column           Non-Null Count  Dtype  
+---  ------           --------------  -----  
+ 0   resultId         26759 non-null  int64  
+ 1   raceId           26759 non-null  int64  
+ 2   driverId         26759 non-null  int64  
+ 3   constructorId    26759 non-null  int64  
+ 4   number           26753 non-null  float64
+ 5   grid             26759 non-null  int64  
+ 6   position         15806 non-null  float64
+ 7   positionText     26759 non-null  object 
+ 8   positionOrder    26759 non-null  int64  
+ 9   points           26759 non-null  float64
+ 10  laps             26759 non-null  int64  
+ 11  time             7680 non-null   object 
+ 12  milliseconds     7680 non-null   float64
+ 13  fastestLap       8252 non-null   float64
+ 14  rank             8510 non-null   float64
+ 15  fastestLapTime   8252 non-null   object 
+ 16  fastestLapSpeed  8252 non-null   float64
+ 17  statusId         26759 non-null  int64  
+dtypes: float64(7), int64(8), object(3)
+memory usage: 3.7+ MB
+None
+
+
+CELL 7 [code]
+results=results.drop(columns=['time','milliseconds','fastestLap','rank','fastestLapTime','fastestLapSpeed'])
+
+CELL 8 [code]
+(results['grid']==0).sum()
+results[results['grid']==0].head(10)
+OUTPUT:
+      resultId  raceId  driverId  constructorId  number  grid  position  \
+2281      2282     127        62             18    22.0     0       NaN   
+2432      2433     134        49             21    20.0     0       NaN   
+2433      2434     134        59             21    21.0     0       NaN   
+2434      2435     134        21             17     9.0     0       NaN   
+2797      2798     151        58             18    20.0     0       NaN   
+2972      2973     159        64             15    16.0     0       NaN   
+2973      2974     159        63             15    17.0     0       NaN   
+3346      3347     176        41             16    23.0     0       NaN   
+3785      3786     196        73             25    20.0     0       NaN   
+4003      4004     206        73             25    20.0     0       NaN   
+
+     positionText  positionOrder  points  laps  statusId  
+2281            F             22     0.0     0        77  
+2432            F             20     0.0     0        81  
+2433            F             21     0.0     0        81  
+2434            F             22     0.0     0        82  
+2797            F             22     0.0     0        77  
+2972            W             21     0.0     0        89  
+2973            W             22     0.0     0        89  
+3346            F             22     0.0     0        81  
+3785            F             22     0.0     0        81  
+4003            F             22     0.0     0        81  
+
+CELL 9 [code]
+results.loc[(results['grid']==0),'positionText'].value_counts()
+OUTPUT:
+positionText
+F     1348
+W      203
+R       14
+17       9
+13       7
+E        7
+10       7
+15       6
+18       6
+16       6
+D        6
+11       4
+5        3
+12       3
+14       3
+9        2
+20       1
+19       1
+8        1
+7        1
+Name: count, dtype: int64
+
+CELL 10 [code]
+grid_result = results[results['grid']>0]
+print(results.shape)
+print(grid_result.shape)
+OUTPUT:
+(26759, 12)
+(25121, 12)
+
+
+CELL 11 [markdown]
+For grid-related analysis, rows with grid = 0 were excluded (1,638 rows), since they have no numbered starting position. Most (1,551) were drivers who never started (failed to qualify or withdrew). The remaining ~87 were pit-lane starters, about 0.3% of the data, so excluding them is unlikely to meaningfully affect the results. The full dataset was kept for other analyses.
+
+
+CELL 12 [code]
+grid_result.isnull().sum()
+OUTPUT:
+resultId            0
+raceId              0
+driverId            0
+constructorId       0
+number              0
+grid                0
+position         9375
+positionText        0
+positionOrder       0
+points              0
+laps                0
+statusId            0
+dtype: int64
+
+CELL 13 [code]
+grid_result.duplicated().sum()
+OUTPUT:
+np.int64(0)
+
+CELL 14 [code]
+races.head()
+OUTPUT:
+   raceId  year  round  circuitId                   name        date  \
+0       1  2009      1          1  Australian Grand Prix  2009-03-29   
+1       2  2009      2          2   Malaysian Grand Prix  2009-04-05   
+2       3  2009      3         17     Chinese Grand Prix  2009-04-19   
+3       4  2009      4          3     Bahrain Grand Prix  2009-04-26   
+4       5  2009      5          4     Spanish Grand Prix  2009-05-10   
+
+       time                                                url fp1_date  \
+0  06:00:00  http://en.wikipedia.org/wiki/2009_Australian_G...      NaN   
+1  09:00:00  http://en.wikipedia.org/wiki/2009_Malaysian_Gr...      NaN   
+2  07:00:00  http://en.wikipedia.org/wiki/2009_Chinese_Gran...      NaN   
+3  12:00:00  http://en.wikipedia.org/wiki/2009_Bahrain_Gran...      NaN   
+4  12:00:00  http://en.wikipedia.org/wiki/2009_Spanish_Gran...      NaN   
+
+  fp1_time fp2_date fp2_time fp3_date fp3_time quali_date quali_time  \
+0      NaN      NaN      NaN      NaN      NaN        NaN        NaN   
+1      NaN      NaN      NaN      NaN      NaN        NaN        NaN   
+2      NaN      NaN      NaN      NaN      NaN        NaN        NaN   
+3      NaN      NaN      NaN      NaN      NaN        NaN        NaN   
+4      NaN      NaN      NaN      NaN      NaN        NaN        NaN   
+
+  sprint_date sprint_time  
+0         NaN         NaN  
+1         NaN         NaN  
+2         NaN         NaN  
+3         NaN         NaN  
+4         NaN         NaN  
+
+CELL 15 [code]
+races.info()
+OUTPUT:
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 1125 entries, 0 to 1124
+Data columns (total 18 columns):
+ #   Column       Non-Null Count  Dtype 
+---  ------       --------------  ----- 
+ 0   raceId       1125 non-null   int64 
+ 1   year         1125 non-null   int64 
+ 2   round        1125 non-null   int64 
+ 3   circuitId    1125 non-null   int64 
+ 4   name         1125 non-null   object
+ 5   date         1125 non-null   object
+ 6   time         394 non-null    object
+ 7   url          1125 non-null   object
+ 8   fp1_date     90 non-null     object
+ 9   fp1_time     68 non-null     object
+ 10  fp2_date     90 non-null     object
+ 11  fp2_time     68 non-null     object
+ 12  fp3_date     72 non-null     object
+ 13  fp3_time     53 non-null     object
+ 14  quali_date   90 non-null     object
+ 15  quali_time   68 non-null     object
+ 16  sprint_date  18 non-null     object
+ 17  sprint_time  15 non-null     object
+dtypes: int64(4), object(14)
+memory usage: 158.3+ KB
+
+
+CELL 16 [code]
+races = races.drop(columns=['time','url','fp1_date','fp1_time','fp2_date','fp2_time','fp3_date','fp3_time','quali_date','quali_time','sprint_date','sprint_time'])
+
+CELL 17 [code]
+races['date'] = pd.to_datetime(races['date'])
+
+CELL 18 [code]
+races.duplicated().sum()
+OUTPUT:
+np.int64(0)
+
+CELL 19 [code]
+print(max(races['date']))
+print(min(races['date']))
+OUTPUT:
+2024-12-08 00:00:00
+1950-05-13 00:00:00
+
+
+CELL 20 [code]
+status.head()
+OUTPUT:
+   statusId        status
+0         1      Finished
+1         2  Disqualified
+2         3      Accident
+3         4     Collision
+4         5        Engine
+
+CELL 21 [code]
+status.duplicated().sum()
+OUTPUT:
+np.int64(0)
+
+CELL 22 [code]
+status.isna().sum()
+OUTPUT:
+statusId    0
+status      0
+dtype: int64
+
+CELL 23 [code]
+status.info()
+OUTPUT:
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 139 entries, 0 to 138
+Data columns (total 2 columns):
+ #   Column    Non-Null Count  Dtype 
+---  ------    --------------  ----- 
+ 0   statusId  139 non-null    int64 
+ 1   status    139 non-null    object
+dtypes: int64(1), object(1)
+memory usage: 2.3+ KB
+
+
+CELL 24 [code]
+status.shape
+OUTPUT:
+(139, 2)
+
+CELL 25 [code]
+race_result_merged = pd.merge(results,races,on='raceId',how='left')
+
+CELL 26 [code]
+race_result_merged.shape
+OUTPUT:
+(26759, 17)
+
+CELL 27 [code]
+print(results.shape)
+print(races.shape)
+OUTPUT:
+(26759, 12)
+(1125, 6)
+
+
+CELL 28 [code]
+race_result_merged.head()
+OUTPUT:
+   resultId  raceId  driverId  constructorId  number  grid  position  \
+0         1      18         1              1    22.0     1       1.0   
+1         2      18         2              2     3.0     5       2.0   
+2         3      18         3              3     7.0     7       3.0   
+3         4      18         4              4     5.0    11       4.0   
+4         5      18         5              1    23.0     3       5.0   
+
+  positionText  positionOrder  points  laps  statusId  year  round  circuitId  \
+0            1              1    10.0    58         1  2008      1          1   
+1            2              2     8.0    58         1  2008      1          1   
+2            3              3     6.0    58         1  2008      1          1   
+3            4              4     5.0    58         1  2008      1          1   
+4            5              5     4.0    58         1  2008      1          1   
+
+                    name       date  
+0  Australian Grand Prix 2008-03-16  
+1  Australian Grand Prix 2008-03-16  
+2  Australian Grand Prix 2008-03-16  
+3  Australian Grand Prix 2008-03-16  
+4  Australian Grand Prix 2008-03-16  
+
+CELL 29 [code]
+race_result_merged['year'].isna().sum()
+OUTPUT:
+np.int64(0)
+
+CELL 30 [markdown]
+Zero null values shows that each result is correctly matched with race data
+
+CELL 31 [code]
+driver_mergedData = pd.merge(race_result_merged,drivers_data,on='driverId',how='left')
+
+CELL 32 [code]
+driver_mergedData.shape
+OUTPUT:
+(26759, 22)
+
+CELL 33 [code]
+driver_mergedData.head()
+OUTPUT:
+   resultId  raceId  driverId  constructorId  number  grid  position  \
+0         1      18         1              1    22.0     1       1.0   
+1         2      18         2              2     3.0     5       2.0   
+2         3      18         3              3     7.0     7       3.0   
+3         4      18         4              4     5.0    11       4.0   
+4         5      18         5              1    23.0     3       5.0   
+
+  positionText  positionOrder  points  ...  year  round  circuitId  \
+0            1              1    10.0  ...  2008      1          1   
+1            2              2     8.0  ...  2008      1          1   
+2            3              3     6.0  ...  2008      1          1   
+3            4              4     5.0  ...  2008      1          1   
+4            5              5     4.0  ...  2008      1          1   
+
+                    name       date   driverRef  forename     surname  \
+0  Australian Grand Prix 2008-03-16    hamilton     Lewis    Hamilton   
+1  Australian Grand Prix 2008-03-16    heidfeld      Nick    Heidfeld   
+2  Australian Grand Prix 2008-03-16     rosberg      Nico     Rosberg   
+3  Australian Grand Prix 2008-03-16      alonso  Fernando      Alonso   
+4  Australian Grand Prix 2008-03-16  kovalainen    Heikki  Kovalainen   
+
+         dob nationality  
+0 1985-01-07     British  
+1 1977-05-10      German  
+2 1985-06-27      German  
+3 1981-07-29     Spanish  
+4 1981-10-19     Finnish  
+
+[5 rows x 22 columns]
+
+CELL 34 [code]
+driver_mergedData['forename'].isna().sum()
+OUTPUT:
+np.int64(0)
+
+CELL 35 [code]
+constructors.head()
+OUTPUT:
+   constructorId constructorRef        name nationality  \
+0              1        mclaren     McLaren     British   
+1              2     bmw_sauber  BMW Sauber      German   
+2              3       williams    Williams     British   
+3              4        renault     Renault      French   
+4              5     toro_rosso  Toro Rosso     Italian   
+
+                                                 url  
+0               http://en.wikipedia.org/wiki/McLaren  
+1            http://en.wikipedia.org/wiki/BMW_Sauber  
+2  http://en.wikipedia.org/wiki/Williams_Grand_Pr...  
+3  http://en.wikipedia.org/wiki/Renault_in_Formul...  
+4   http://en.wikipedia.org/wiki/Scuderia_Toro_Rosso  
+
+CELL 36 [code]
+driver_mergedData = driver_mergedData.rename(columns={'nationality':'driver_nationality'})
+constructors = constructors.rename(columns={'nationality':'constructor_nationality'})
+
+
+CELL 37 [code]
+constructors.isna().sum()
+OUTPUT:
+constructorId              0
+constructorRef             0
+name                       0
+constructor_nationality    0
+url                        0
+dtype: int64
+
+CELL 38 [code]
+constructors.duplicated().sum()
+OUTPUT:
+np.int64(0)
+
+CELL 39 [code]
+constructors_merged_data = pd.merge(driver_mergedData,constructors,on='constructorId',how='left')
+
+CELL 40 [code]
+constructors_merged_data.head()
+OUTPUT:
+   resultId  raceId  driverId  constructorId  number  grid  position  \
+0         1      18         1              1    22.0     1       1.0   
+1         2      18         2              2     3.0     5       2.0   
+2         3      18         3              3     7.0     7       3.0   
+3         4      18         4              4     5.0    11       4.0   
+4         5      18         5              1    23.0     3       5.0   
+
+  positionText  positionOrder  points  ...       date   driverRef  forename  \
+0            1              1    10.0  ... 2008-03-16    hamilton     Lewis   
+1            2              2     8.0  ... 2008-03-16    heidfeld      Nick   
+2            3              3     6.0  ... 2008-03-16     rosberg      Nico   
+3            4              4     5.0  ... 2008-03-16      alonso  Fernando   
+4            5              5     4.0  ... 2008-03-16  kovalainen    Heikki   
+
+      surname        dob driver_nationality constructorRef      name_y  \
+0    Hamilton 1985-01-07            British        mclaren     McLaren   
+1    Heidfeld 1977-05-10             German     bmw_sauber  BMW Sauber   
+2     Rosberg 1985-06-27             German       williams    Williams   
+3      Alonso 1981-07-29            Spanish        renault     Renault   
+4  Kovalainen 1981-10-19            Finnish        mclaren     McLaren   
+
+  constructor_nationality                                                url  
+0                 British               http://en.wikipedia.org/wiki/McLaren  
+1                  German            http://en.wikipedia.org/wiki/BMW_Sauber  
+2                 British  http://en.wikipedia.org/wiki/Williams_Grand_Pr...  
+3                  French  http://en.wikipedia.org/wiki/Renault_in_Formul...  
+4                 British               http://en.wikipedia.org/wiki/McLaren  
+
+[5 rows x 26 columns]
+
+CELL 41 [code]
+constructors_merged_data.drop(columns=['url'])
+OUTPUT:
+       resultId  raceId  driverId  constructorId  number  grid  position  \
+0             1      18         1              1    22.0     1       1.0   
+1             2      18         2              2     3.0     5       2.0   
+2             3      18         3              3     7.0     7       3.0   
+3             4      18         4              4     5.0    11       4.0   
+4             5      18         5              1    23.0     3       5.0   
+...         ...     ...       ...            ...     ...   ...       ...   
+26754     26760    1144       825            210    20.0    14      16.0   
+26755     26761    1144       859            215    30.0    12      17.0   
+26756     26762    1144       822             15    77.0     9       NaN   
+26757     26763    1144       861              3    43.0    20       NaN   
+26758     26764    1144       815              9    11.0    10       NaN   
+
+      positionText  positionOrder  points  ...                 name_x  \
+0                1              1    10.0  ...  Australian Grand Prix   
+1                2              2     8.0  ...  Australian Grand Prix   
+2                3              3     6.0  ...  Australian Grand Prix   
+3                4              4     5.0  ...  Australian Grand Prix   
+4                5              5     4.0  ...  Australian Grand Prix   
+...            ...            ...     ...  ...                    ...   
+26754           16             16     0.0  ...   Abu Dhabi Grand Prix   
+26755           17             17     0.0  ...   Abu Dhabi Grand Prix   
+26756            R             18     0.0  ...   Abu Dhabi Grand Prix   
+26757            R             19     0.0  ...   Abu Dhabi Grand Prix   
+26758            R             20     0.0  ...   Abu Dhabi Grand Prix   
+
+            date        driverRef  forename     surname        dob  \
+0     2008-03-16         hamilton     Lewis    Hamilton 1985-01-07   
+1     2008-03-16         heidfeld      Nick    Heidfeld 1977-05-10   
+2     2008-03-16          rosberg      Nico     Rosberg 1985-06-27   
+3     2008-03-16           alonso  Fernando      Alonso 1981-07-29   
+4     2008-03-16       kovalainen    Heikki  Kovalainen 1981-10-19   
+...          ...              ...       ...         ...        ...   
+26754 2024-12-08  kevin_magnussen     Kevin   Magnussen 1992-10-05   
+26755 2024-12-08           lawson      Liam      Lawson 2002-02-11   
+26756 2024-12-08           bottas  Valtteri      Bottas 1989-08-28   
+26757 2024-12-08        colapinto    Franco   Colapinto 2003-05-27   
+26758 2024-12-08            perez    Sergio       Pérez 1990-01-26   
+
+      driver_nationality constructorRef        name_y constructor_nationality  
+0                British        mclaren       McLaren                 British  
+1                 German     bmw_sauber    BMW Sauber                  German  
+2                 German       williams      Williams                 British  
+3                Spanish        renault       Renault                  French  
+4                Finnish        mclaren       McLaren                 British  
+...                  ...            ...           ...                     ...  
+26754             Danish           haas  Haas F1 Team                American  
+26755      New Zealander             rb    RB F1 Team                 Italian  
+26756            Finnish         sauber        Sauber                   Swiss  
+26757       Argentinian        williams      Williams                 British  
+26758            Mexican       red_bull      Red Bull                Austrian  
+
+[26759 rows x 25 columns]
+
+CELL 42 [code]
+constructors_merged_data.info()
+OUTPUT:
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 26759 entries, 0 to 26758
+Data columns (total 26 columns):
+ #   Column                   Non-Null Count  Dtype         
+---  ------                   --------------  -----         
+ 0   resultId                 26759 non-null  int64         
+ 1   raceId                   26759 non-null  int64         
+ 2   driverId                 26759 non-null  int64         
+ 3   constructorId            26759 non-null  int64         
+ 4   number                   26753 non-null  float64       
+ 5   grid                     26759 non-null  int64         
+ 6   position                 15806 non-null  float64       
+ 7   positionText             26759 non-null  object        
+ 8   positionOrder            26759 non-null  int64         
+ 9   points                   26759 non-null  float64       
+ 10  laps                     26759 non-null  int64         
+ 11  statusId                 26759 non-null  int64         
+ 12  year                     26759 non-null  int64         
+ 13  round                    26759 non-null  int64         
+ 14  circuitId                26759 non-null  int64         
+ 15  name_x                   26759 non-null  object        
+ 16  date                     26759 non-null  datetime64[ns]
+ 17  driverRef                26759 non-null  string        
+ 18  forename                 26759 non-null  string        
+ 19  surname                  26759 non-null  string        
+ 20  dob                      26759 non-null  datetime64[ns]
+ 21  driver_nationality       26759 non-null  string        
+ 22  constructorRef           26759 non-null  object        
+ 23  name_y                   26759 non-null  object        
+ 24  constructor_nationality  26759 non-null  object        
+ 25  url                      26759 non-null  object        
+dtypes: datetime64[ns](2), float64(3), int64(11), object(6), string(4)
+memory usage: 5.3+ MB
+
+
+CELL 43 [code]
+status_mergedData = pd.merge(constructors_merged_data,status,on='statusId',how='left')
+
+CELL 44 [code]
+status_mergedData.shape
+OUTPUT:
+(26759, 27)
+
+CELL 45 [code]
+circuits.head()
+OUTPUT:
+   circuitId   circuitRef                            name      location  \
+0          1  albert_park  Albert Park Grand Prix Circuit     Melbourne   
+1          2       sepang    Sepang International Circuit  Kuala Lumpur   
+2          3      bahrain   Bahrain International Circuit        Sakhir   
+3          4    catalunya  Circuit de Barcelona-Catalunya      Montmeló   
+4          5     istanbul                   Istanbul Park      Istanbul   
+
+     country       lat        lng  alt  \
+0  Australia -37.84970  144.96800   10   
+1   Malaysia   2.76083  101.73800   18   
+2    Bahrain  26.03250   50.51060    7   
+3      Spain  41.57000    2.26111  109   
+4     Turkey  40.95170   29.40500  130   
+
+                                                 url  
+0  http://en.wikipedia.org/wiki/Melbourne_Grand_P...  
+1  http://en.wikipedia.org/wiki/Sepang_Internatio...  
+2  http://en.wikipedia.org/wiki/Bahrain_Internati...  
+3  http://en.wikipedia.org/wiki/Circuit_de_Barcel...  
+4         http://en.wikipedia.org/wiki/Istanbul_Park  
+
+CELL 46 [code]
+circuits = circuits.rename(columns = {'name':'circuit_name'})
+
+CELL 47 [code]
+circuits.info()
+OUTPUT:
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 77 entries, 0 to 76
+Data columns (total 9 columns):
+ #   Column        Non-Null Count  Dtype  
+---  ------        --------------  -----  
+ 0   circuitId     77 non-null     int64  
+ 1   circuitRef    77 non-null     object 
+ 2   circuit_name  77 non-null     object 
+ 3   location      77 non-null     object 
+ 4   country       77 non-null     object 
+ 5   lat           77 non-null     float64
+ 6   lng           77 non-null     float64
+ 7   alt           77 non-null     int64  
+ 8   url           77 non-null     object 
+dtypes: float64(2), int64(2), object(5)
+memory usage: 5.5+ KB
+
+
+CELL 48 [code]
+circuits = circuits.drop(columns=['url'])
+
+CELL 49 [code]
+circuits.info()
+OUTPUT:
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 77 entries, 0 to 76
+Data columns (total 8 columns):
+ #   Column        Non-Null Count  Dtype  
+---  ------        --------------  -----  
+ 0   circuitId     77 non-null     int64  
+ 1   circuitRef    77 non-null     object 
+ 2   circuit_name  77 non-null     object 
+ 3   location      77 non-null     object 
+ 4   country       77 non-null     object 
+ 5   lat           77 non-null     float64
+ 6   lng           77 non-null     float64
+ 7   alt           77 non-null     int64  
+dtypes: float64(2), int64(2), object(4)
+memory usage: 4.9+ KB
+
+
+CELL 50 [code]
+fully_mergedData = pd.merge(status_mergedData,circuits,on='circuitId',how ='left')
+
+CELL 51 [code]
+fully_mergedData.shape
+OUTPUT:
+(26759, 34)
+
+CELL 52 [code]
+fully_mergedData['circuit_name'].isna().sum()
+OUTPUT:
+np.int64(0)
+
+CELL 53 [code]
+fully_mergedData.columns
+OUTPUT:
+Index(['resultId', 'raceId', 'driverId', 'constructorId', 'number', 'grid',
+       'position', 'positionText', 'positionOrder', 'points', 'laps',
+       'statusId', 'year', 'round', 'circuitId', 'name_x', 'date', 'driverRef',
+       'forename', 'surname', 'dob', 'driver_nationality', 'constructorRef',
+       'name_y', 'constructor_nationality', 'url', 'status', 'circuitRef',
+       'circuit_name', 'location', 'country', 'lat', 'lng', 'alt'],
+      dtype='object')
+
+CELL 54 [code]
+fully_mergedData = fully_mergedData.rename(columns={'name_x':'race_name'})
+fully_mergedData = fully_mergedData.rename(columns={'name_y' : 'team_name'})
+
+
+CELL 55 [code]
+fully_mergedData = fully_mergedData.drop(columns=['url','driverRef','constructorRef','circuitRef','lat','lng','alt'])
+
+CELL 56 [code]
+fully_mergedData.columns
+OUTPUT:
+Index(['resultId', 'raceId', 'driverId', 'constructorId', 'number', 'grid',
+       'position', 'positionText', 'positionOrder', 'points', 'laps',
+       'statusId', 'year', 'round', 'circuitId', 'race_name', 'date',
+       'forename', 'surname', 'dob', 'driver_nationality', 'team_name',
+       'constructor_nationality', 'status', 'circuit_name', 'location',
+       'country'],
+      dtype='object')
+
+CELL 57 [code]
+fully_mergedData.shape
+OUTPUT:
+(26759, 27)
+
+CELL 58 [code]
+grid_data = fully_mergedData[fully_mergedData['grid'] > 0]
+
+CELL 59 [code]
+
+
+CELL 60 [code]
+grid_data.shape
+OUTPUT:
+(25121, 27)
+
+CELL 61 [code]
+fully_mergedData['decade'] = fully_mergedData['year']//10
+fully_mergedData['decade'] = fully_mergedData['decade']*10
+fully_mergedData['decade']
+OUTPUT:
+0        2000
+1        2000
+2        2000
+3        2000
+4        2000
+         ... 
+26754    2020
+26755    2020
+26756    2020
+26757    2020
+26758    2020
+Name: decade, Length: 26759, dtype: int64
+
+CELL 62 [code]
+fully_mergedData['drivers_fullName'] = fully_mergedData['forename'] + fully_mergedData['surname']
+
+CELL 63 [code]
+fully_mergedData['win'] = fully_mergedData['position']==1
+
+CELL 64 [code]
+fully_mergedData['win'].sum()
+OUTPUT:
+np.int64(1128)
+
+CELL 65 [code]
+fully_mergedData['pole_win'] = (fully_mergedData['position'] == 1) & (fully_mergedData ['grid'] ==1)
+
+CELL 66 [code]
+pole_wins = fully_mergedData['pole_win'].sum()
+print(pole_wins)
+OUTPUT:
+481
+
+
+CELL 67 [code]
+fully_mergedData['podium'] = fully_mergedData['position'].isin([1,2,3])
+
+CELL 68 [code]
+fully_mergedData['podium'].sum()
+OUTPUT:
+np.int64(3396)
+
+CELL 69 [code]
+fully_mergedData['position_gained'] = fully_mergedData['grid'] - fully_mergedData['position']
+
+CELL 70 [code]
+fully_mergedData['position_gained'].describe()
+OUTPUT:
+count    15806.000000
+mean         2.956029
+std          5.193920
+min        -27.000000
+25%          0.000000
+50%          2.000000
+75%          6.000000
+max         30.000000
+Name: position_gained, dtype: float64
+
+CELL 71 [code]
+grid_data = fully_mergedData[fully_mergedData['grid'] > 0]
+
+CELL 72 [code]
+pole_starters = grid_data[grid_data['grid'] == 1]
+pole_starters
+OUTPUT:
+       resultId  raceId  driverId  constructorId  number  grid  position  \
+0             1      18         1              1    22.0     1       1.0   
+40           41      19        13              6     2.0     1       NaN   
+46           47      20         9              2     4.0     1       3.0   
+66           67      21         8              6     1.0     1       1.0   
+88           89      22        13              6     2.0     1       1.0   
+...         ...     ...       ...            ...     ...   ...       ...   
+26659     26665    1140       832              6    55.0     1       1.0   
+26684     26690    1141       846              1     4.0     1       6.0   
+26699     26705    1142       847            131    63.0     1       1.0   
+26722     26728    1143       847            131    63.0     1       4.0   
+26739     26745    1144       846              1     4.0     1       1.0   
+
+      positionText  positionOrder  points  ...    status  \
+0                1              1    10.0  ...  Finished   
+40               R             19     0.0  ...  Spun off   
+46               3              3     6.0  ...  Finished   
+66               1              1    10.0  ...  Finished   
+88               1              1    10.0  ...  Finished   
+...            ...            ...     ...  ...       ...   
+26659            1              1    25.0  ...  Finished   
+26684            6              6     8.0  ...  Finished   
+26699            1              1    25.0  ...  Finished   
+26722            4              4    12.0  ...  Finished   
+26739            1              1    25.0  ...  Finished   
+
+                         circuit_name      location        country  decade  \
+0      Albert Park Grand Prix Circuit     Melbourne      Australia    2000   
+40       Sepang International Circuit  Kuala Lumpur       Malaysia    2000   
+46      Bahrain International Circuit        Sakhir        Bahrain    2000   
+66     Circuit de Barcelona-Catalunya      Montmeló          Spain    2000   
+88                      Istanbul Park      Istanbul         Turkey    2000   
+...                               ...           ...            ...     ...   
+26659    Autódromo Hermanos Rodríguez   Mexico City         Mexico    2020   
+26684      Autódromo José Carlos Pace     São Paulo         Brazil    2020   
+26699  Las Vegas Strip Street Circuit     Las Vegas  United States    2020   
+26722    Losail International Circuit     Al Daayen          Qatar    2020   
+26739              Yas Marina Circuit     Abu Dhabi            UAE    2020   
+
+      drivers_fullName    win pole_win podium position_gained  
+0        LewisHamilton   True     True   True             0.0  
+40         FelipeMassa  False    False  False             NaN  
+46        RobertKubica  False    False   True            -2.0  
+66       KimiRäikkönen   True     True   True             0.0  
+88         FelipeMassa   True     True   True             0.0  
+...                ...    ...      ...    ...             ...  
+26659      CarlosSainz   True     True   True             0.0  
+26684      LandoNorris  False    False  False            -5.0  
+26699    GeorgeRussell   True     True   True             0.0  
+26722    GeorgeRussell  False    False  False            -3.0  
+26739      LandoNorris   True     True   True             0.0  
+
+[1136 rows x 33 columns]
+
+CELL 73 [code]
+pole_wins_per =  pole_wins/pole_starters
+pole_wins_per = pole_wins_per*100
+print(round(pole_wins_per,1))
+OUTPUT:
+42.3
+
+
+CELL 74 [code]
+win_by_grid = grid_data.groupby('grid')['win'].mean()*100
+print(win_by_grid)
+OUTPUT:
+grid
+1     42.341549
+2     23.822222
+3     12.123894
+4      6.007067
+5      4.328622
+6      3.555556
+7      2.026432
+8      1.505757
+9      0.441696
+10     1.061947
+11     0.441696
+12     0.266193
+13     0.355556
+14     0.625000
+15     0.089847
+16     0.181818
+17     0.275482
+18     0.095238
+19     0.096993
+20     0.000000
+21     0.000000
+22     0.152439
+23     0.000000
+24     0.000000
+25     0.000000
+26     0.000000
+27     0.000000
+28     0.000000
+29     0.000000
+30     0.000000
+31     0.000000
+32     0.000000
+33     0.000000
+34     0.000000
+Name: win, dtype: float64
+
+
+CELL 75 [code]
+top_10 = win_by_grid.head(10)
+plt.figure(figsize=(8,5))
+plt.bar(top_10.index, top_10.values)
+plt.title('Grid Position v/s Wins')
+plt.xlabel('Starting grid position')
+plt.ylabel('Win rate (%)')
+plt.xticks(top_10.index)
+plt.show()
+OUTPUT:
+<Figure size 800x500 with 1 Axes>
+
+CELL 76 [markdown]
+According to this analysis, pole position does matter for drivers. Drivers starting from pole won 42.3% of the time, while drivers starting 2nd won 23.8%, almost half as often. The pattern continues: win chances roughly halve with each place back over the first few positions, and drivers starting 10th or lower win about 1% of the time or less.
+
+CELL 77 [code]
+pole_by_decade = pole_starters.groupby('decade')['win'].mean() *100
+print(pole_by_decade)
+OUTPUT:
+decade
+1950    37.634409
+1960    36.274510
+1970    36.805556
+1980    28.205128
+1990    42.592593
+2000    50.000000
+2010    50.505051
+2020    52.336449
+Name: win, dtype: float64
+
+
+CELL 78 [code]
+plt.figure(figsize=(8, 5))
+plt.plot(pole_by_decade.index, pole_by_decade.values, marker='o')
+plt.title('Pole Sitter v/s Wins')
+plt.xlabel('Decade')
+plt.ylabel('Pole sitter win rate (%)')
+plt.xticks(pole_by_decade.index)
+plt.show()
+OUTPUT:
+<Figure size 800x500 with 1 Axes>
+
+CELL 79 [markdown]
+From the 1950s to the 1970s, pole sitters won about 37% of races. This dropped to 28% in the 1980s, then rose steadily from the 1990s, reaching about 50% from 2000 onwards. In modern F1, pole sitters win around half of all races. One possible explanation is that overtaking is harder in modern cars, so the driver who starts in front is more likely to stay there, though improved reliability may also play a role.
+
+CELL 80 [code]
+poleWin_per_circuit = pole_starters.groupby('circuit_name')['win'].agg(['mean','size']) 
+poleWin_per_circuit['mean'] = poleWin_per_circuit['mean'] * 100
+poleWin_per_circuit
+OUTPUT:
+                                      mean  size
+circuit_name                                    
+AVUS                            100.000000     1
+Adelaide Street Circuit          45.454545    11
+Ain Diab                          0.000000     1
+Aintree                          50.000000     6
+Albert Park Grand Prix Circuit   40.740741    27
+...                                    ...   ...
+Valencia Street Circuit          60.000000     5
+Watkins Glen                     45.454545    22
+Yas Marina Circuit               68.750000    16
+Zeltweg                           0.000000     1
+Zolder                           50.000000    10
+
+[77 rows x 2 columns]
+
+CELL 81 [code]
+circuits_10 = poleWin_per_circuit[poleWin_per_circuit['size'] >= 10]
+circuits_10 = circuits_10.sort_values('mean', ascending=False)
+
+CELL 82 [code]
+print(circuits_10.head(10))
+print(circuits_10.tail(10))
+OUTPUT:
+                                     mean  size
+circuit_name                                   
+Circuit de Barcelona-Catalunya  70.588235    34
+Yas Marina Circuit              68.750000    16
+Marina Bay Street Circuit       66.666667    15
+Circuit Paul Ricard             61.111111    18
+Shanghai International Circuit  58.823529    17
+Suzuka Circuit                  52.941176    34
+Zolder                          50.000000    10
+Reims-Gueux                     50.000000    12
+Circuit Gilles Villeneuve       48.837209    43
+Hockenheimring                  48.648649    37
+                                            mean  size
+circuit_name                                          
+Circuit de Spa-Francorchamps           36.842105    57
+Nürburgring                            35.714286    42
+Autodromo Enzo e Dino Ferrari          35.483871    31
+Autodromo Nazionale di Monza           32.894737    76
+Autódromo Juan y Oscar Gálvez          31.818182    22
+Brands Hatch                           28.571429    14
+Circuit de Nevers Magny-Cours          27.777778    18
+Indianapolis Motor Speedway            26.315789    19
+Kyalami                                20.000000    20
+Autódromo Internacional Nelson Piquet  10.000000    10
+
+
+CELL 83 [code]
+top_bottom = pd.concat([circuits_10.head(10), circuits_10.tail(10)])
+
+plt.figure(figsize=(9, 8))
+plt.barh(top_bottom.index, top_bottom['mean'])
+plt.gca().invert_yaxis()
+plt.title('Your finding here')
+plt.xlabel('Pole sitter win rate (%)')
+plt.ylabel('Circuit')
+plt.show()
+OUTPUT:
+<Figure size 900x800 with 1 Axes>
+
+CELL 84 [markdown]
+Pole position matters more at some circuits than others. Pole sitters won 71% of races at Barcelona, compared with 42.3% overall, but only 33% at Monza
+
+CELL 85 [code]
+wins_per_driver = fully_mergedData.groupby('drivers_fullName')['win'].sum()
+
+
+CELL 86 [code]
+driver_10 = wins_per_driver.sort_values(ascending=False).head(10)
+print(driver_10)
+OUTPUT:
+drivers_fullName
+LewisHamilton        105
+MichaelSchumacher     91
+MaxVerstappen         63
+SebastianVettel       53
+AlainProst            51
+AyrtonSenna           41
+FernandoAlonso        32
+NigelMansell          31
+JackieStewart         27
+NikiLauda             25
+Name: win, dtype: int64
+
+
+CELL 87 [code]
+top_wins = fully_mergedData[fully_mergedData['drivers_fullName'].isin(driver_10.index)]
+
+CELL 88 [code]
+wins_by_team = top_wins.groupby(['drivers_fullName', 'team_name'])['win'].sum()
+wins_by_team = wins_by_team[wins_by_team > 0]
+print(wins_by_team)
+OUTPUT:
+drivers_fullName   team_name 
+AlainProst         Ferrari        5
+                   McLaren       30
+                   Renault        9
+                   Williams       7
+AyrtonSenna        McLaren       35
+                   Team Lotus     6
+FernandoAlonso     Ferrari       11
+                   McLaren        4
+                   Renault       17
+JackieStewart      BRM            2
+                   March          1
+                   Matra-Ford     9
+                   Tyrrell       15
+LewisHamilton      McLaren       21
+                   Mercedes      84
+MaxVerstappen      Red Bull      63
+MichaelSchumacher  Benetton      19
+                   Ferrari       72
+NigelMansell       Ferrari        3
+                   Williams      28
+NikiLauda          Brabham        2
+                   Ferrari       15
+                   McLaren        8
+SebastianVettel    Ferrari       14
+                   Red Bull      38
+                   Toro Rosso     1
+Name: win, dtype: int64
+
+
+CELL 89 [code]
+wins_table = wins_by_team.unstack(fill_value=0)
+
+CELL 90 [code]
+wins_table.plot(kind='bar', stacked=True, figsize=(10, 6))
+plt.title('Your finding here')
+plt.xlabel('Driver')
+plt.ylabel('Wins')
+plt.legend(title='Team', bbox_to_anchor=(1, 1))
+plt.show()
+OUTPUT:
+<Figure size 1000x600 with 1 Axes>
+
+CELL 91 [markdown]
+Most of the top 10 drivers won races with two to four teams, but their success was concentrated in one team. Hamilton won 84 of his 105 races with Mercedes, Schumacher 72 of 91 with Ferrari, and Verstappen all 63 with Red Bull. McLaren stands out as the team behind the success of four top drivers: Prost, Senna, Alonso and Hamilton. This suggests that great drivers achieve most of their wins when paired with a dominant team.

@@ -1,0 +1,26 @@
+Column,Type,Meaning
+Employee_ID,ID,Unique profile ID
+Job_Title,Category,One of 20 job titles
+Industry,Category,One of 10 industries
+Country,Category,One of 10 countries
+Education_Level,Ordered category,High School < Bachelor < Master < PhD
+Years_Experience,Integer,Years of work experience (0-25)
+AI_Replacement_Risk,Number 0-1,Estimated chance the job is replaced by AI (higher = more risk)
+Future_Demand_Score,Number 0-1,Expected future demand for the job (higher = more demand)
+Remote_Work_Possibility,Category,Yes / No / Hybrid
+Average_Salary_USD,Integer,Average yearly salary in US dollars
+Required_Skills,Text list,Comma-separated list of skills
+Automation_Level,Ordered category,How much of the job is already automated: Low / Medium / High
+Job_Growth_2030,Integer (%),Projected job growth to 2030 in percent (-10 to +45)
+Work_Hours_Per_Week,Integer,Weekly working hours (30-60)
+Company_Size,Category,Startup / Medium / Enterprise
+AI_Tool_Usage,Ordered category,How much the worker uses AI tools: Low / Moderate / High
+Performance_Score,Number 2-5,Performance rating
+Upskilling_Needed,Yes/No,Whether the worker needs new skills
+Job_Satisfaction,Number 1-5,Job satisfaction rating
+Hiring_Trend_2026,Category,Growing / Stable / Declining hiring in 2026
+Risk_Group,New feature,"AI risk: Low < 0.35, Medium 0.35-0.65, High > 0.65"
+Experience_Group,New feature,"0-5, 6-15, 16-25 years"
+Salary_Band,New feature,"Salary quartiles: Low, Lower-mid, Upper-mid, High"
+Skill_Count,New feature,Number of skills listed for the job
+Skill_<name>,New feature (18 columns),"1 if the job needs that skill, 0 if not"

@@ -1,0 +1,5 @@
+Cluster,Jobs,Avg_AI_Risk,Avg_Salary,Avg_Future_Demand
+"At-risk, lower-paid",740,0.74,77668.31,0.66
+"Well-paid, low demand",762,0.59,172402.64,0.4
+Well-paid & in demand,741,0.44,168517.77,0.83
+"Safe, lower-paid",757,0.25,87461.31,0.52

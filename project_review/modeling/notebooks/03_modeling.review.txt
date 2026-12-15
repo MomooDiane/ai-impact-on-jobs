@@ -1,0 +1,519 @@
+
+CELL 0 [markdown]
+# 03 · Machine Learning
+
+**Project:** AI and the Future of Work: Which Jobs Are Most at Risk by 2030?
+**Owner:** Person 3 (Machine Learning)
+
+**Research question 4:** Can we predict a job's AI replacement risk, or its 2026 hiring trend, from its features?
+
+Plan:
+1. **Regression**: predict `AI_Replacement_Risk`. Compare a baseline (always guess the average), Linear Regression, Random Forest and Gradient Boosting on an 80/20 split. Metrics: R², MAE, RMSE (plus 5-fold cross-validation).
+2. **Classification**: predict `Hiring_Trend_2026` (Growing / Stable / Declining). Compare a baseline, Logistic Regression and Random Forest. Metrics: accuracy, macro F1, confusion matrix.
+3. **Feature importance**: which features matter most (permutation importance)?
+4. **Clustering (bonus)**: KMeans to find job "types".
+5. **Save the model** for the dashboard (Person 4).
+
+**Expectation from the EDA:** the variables are barely related, so we expect R² ≈ 0 and accuracy ≈ 33% (random guessing). A model that can't beat the baseline is a valid finding: it confirms the EDA.
+
+CELL 1 [code]
+import warnings
+warnings.filterwarnings('ignore')
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import joblib
+from scipy import stats
+
+from sklearn.model_selection import train_test_split, cross_val_score, KFold, StratifiedKFold
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
+from sklearn.dummy import DummyRegressor, DummyClassifier
+from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.ensemble import (RandomForestRegressor, GradientBoostingRegressor,
+                              RandomForestClassifier)
+from sklearn.metrics import (r2_score, mean_absolute_error, mean_squared_error,
+                             accuracy_score, f1_score, confusion_matrix,
+                             ConfusionMatrixDisplay, classification_report,
+                             silhouette_score)
+from sklearn.inspection import permutation_importance
+from sklearn.cluster import KMeans
+
+RANDOM_STATE = 42          # makes every result repeatable
+sns.set_theme(style='whitegrid')
+plt.rcParams['figure.dpi'] = 110
+
+CELL 2 [markdown]
+## 0. Load the clean data
+
+CELL 3 [code]
+df = pd.read_csv('../data/clean_data.csv')
+print('Rows:', df.shape[0], '| Columns:', df.shape[1])
+df[['Job_Title', 'Industry', 'AI_Replacement_Risk', 'Hiring_Trend_2026']].head()
+OUTPUT:
+Rows: 3000 | Columns: 42
+
+OUTPUT:
+               Job_Title    Industry  AI_Replacement_Risk Hiring_Trend_2026
+0          Data Engineer  Healthcare                 0.25           Growing
+1     Healthcare Analyst      Retail                 0.73           Growing
+2          HR Specialist   Education                 0.80            Stable
+3  Cybersecurity Analyst  Government                 0.29         Declining
+4     Healthcare Analyst   Education                 0.11            Stable
+
+CELL 4 [markdown]
+## 1. Choose the input features
+
+Rules we follow:
+- **No `Employee_ID`**: it's only a label.
+- **No `Required_Skills`**: it's a text list, and it is already turned into the 18 `Skill_*` yes/no columns.
+- **No `Risk_Group`**: it is made *from* `AI_Replacement_Risk`, so using it to predict risk would be cheating (**data leakage**).
+- **No `Experience_Group` or `Salary_Band`**: they are just groupings of `Years_Experience` and `Average_Salary_USD`, which we already use.
+- Ordered categories (Education, Automation, AI tool use) are encoded as 0, 1, 2 (in their natural order). Other categories are one-hot encoded. Numbers are standardised.
+
+CELL 5 [code]
+# ---- feature lists ----
+ordinal_orders = {
+    'Education_Level':  ['High School', 'Bachelor', 'Master', 'PhD'],
+    'Automation_Level': ['Low', 'Medium', 'High'],
+    'AI_Tool_Usage':    ['Low', 'Moderate', 'High'],
+}
+ordinal_cols = list(ordinal_orders)
+
+skill_cols = [c for c in df.columns if c.startswith('Skill_') and c != 'Skill_Count']
+
+base_nominal = ['Job_Title', 'Industry', 'Country', 'Remote_Work_Possibility',
+                'Company_Size', 'Upskilling_Needed']
+base_numeric = ['Years_Experience', 'Future_Demand_Score', 'Average_Salary_USD',
+                'Job_Growth_2030', 'Work_Hours_Per_Week', 'Performance_Score',
+                'Job_Satisfaction', 'Skill_Count'] + skill_cols
+
+# Regression target = AI_Replacement_Risk (Hiring_Trend_2026 may be an input)
+reg_nominal = base_nominal + ['Hiring_Trend_2026']
+reg_numeric = base_numeric
+reg_features = ordinal_cols + reg_nominal + reg_numeric
+
+# Classification target = Hiring_Trend_2026 (AI_Replacement_Risk may be an input)
+clf_nominal = base_nominal
+clf_numeric = base_numeric + ['AI_Replacement_Risk']
+clf_features = ordinal_cols + clf_nominal + clf_numeric
+
+print('Regression features:    ', len(reg_features))
+print('Classification features:', len(clf_features))
+
+
+def make_preprocessor(nominal, numeric):
+    return ColumnTransformer([
+        ('ord', OrdinalEncoder(categories=[ordinal_orders[c] for c in ordinal_cols]), ordinal_cols),
+        ('nom', OneHotEncoder(handle_unknown='ignore'), nominal),
+        ('num', StandardScaler(), numeric),
+    ])
+OUTPUT:
+Regression features:     36
+Classification features: 36
+
+
+CELL 6 [markdown]
+## 2. Regression: predict AI Replacement Risk
+
+CELL 7 [code]
+X = df[reg_features]
+y = df['AI_Replacement_Risk']
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=RANDOM_STATE)
+print('Train:', X_train.shape, '| Test:', X_test.shape)
+
+reg_models = {
+    'Baseline (average)': DummyRegressor(strategy='mean'),
+    'Linear Regression':  LinearRegression(),
+    'Random Forest':      RandomForestRegressor(n_estimators=200, min_samples_leaf=5,
+                                                random_state=RANDOM_STATE, n_jobs=-1),
+    'Gradient Boosting':  GradientBoostingRegressor(random_state=RANDOM_STATE),
+}
+
+kf = KFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+reg_pipes, rows = {}, []
+for name, model in reg_models.items():
+    pipe = Pipeline([('prep', make_preprocessor(reg_nominal, reg_numeric)), ('model', model)])
+    pipe.fit(X_train, y_train)
+    pred = pipe.predict(X_test)
+    cv_r2 = cross_val_score(pipe, X, y, cv=kf, scoring='r2').mean()
+    rows.append({'Model': name,
+                 'Train R²': r2_score(y_train, pipe.predict(X_train)),
+                 'Test R²': r2_score(y_test, pred),
+                 'MAE': mean_absolute_error(y_test, pred),
+                 'RMSE': np.sqrt(mean_squared_error(y_test, pred)),
+                 '5-fold CV R²': cv_r2})
+    reg_pipes[name] = pipe
+
+reg_results = pd.DataFrame(rows).round(3)
+reg_results
+OUTPUT:
+Train: (2400, 36) | Test: (600, 36)
+
+OUTPUT:
+                Model  Train R²  Test R²    MAE   RMSE  5-fold CV R²
+0  Baseline (average)     0.000   -0.000  0.226  0.260        -0.005
+1   Linear Regression     0.030   -0.006  0.224  0.260        -0.024
+2       Random Forest     0.612   -0.003  0.225  0.260        -0.017
+3   Gradient Boosting     0.221   -0.024  0.227  0.263        -0.042
+
+CELL 8 [markdown]
+**What this means**
+
+- **Every model scores R² ≈ 0 on the test set.** The baseline (always guess the average, 0.50) gets MAE 0.226 and RMSE 0.260. The models get almost exactly the same, so none of them predicts AI risk better than the average.
+- **Cross-validation agrees.** The 5-fold CV R² is slightly *negative* for every model, so the result does not depend on which rows landed in the test set.
+- **The Random Forest memorises noise (overfitting).** It scores R² = 0.61 on the training rows but about 0 on new rows. It learned the quirks of the 2,400 training rows, which do not carry over. This is a good example for the presentation of why we always check on held-out data.
+- **Why:** the EDA found that AI risk is unrelated to salary, growth, education, industry and country, so there is no signal for a model to find.
+
+CELL 9 [code]
+fig, ax = plt.subplots(1, 2, figsize=(12, 4.5))
+
+# Left: test R² per model
+sns.barplot(data=reg_results, x='Test R²', y='Model', ax=ax[0], color='#4C72B0')
+ax[0].axvline(0, color='black', lw=1)
+ax[0].set_xlim(-0.1, 0.1)
+ax[0].set_title('Test R² of each model\n(1 = perfect, 0 = same as guessing the average)')
+
+# Right: predicted vs actual for the Random Forest
+rf_pred = reg_pipes['Random Forest'].predict(X_test)
+ax[1].scatter(y_test, rf_pred, alpha=0.4, s=14, color='#4C72B0')
+ax[1].plot([0, 1], [0, 1], 'r--', label='Perfect prediction')
+ax[1].set_xlabel('Actual AI risk')
+ax[1].set_ylabel('Predicted AI risk')
+ax[1].set_title('Random Forest: predicted vs actual (test set)')
+ax[1].legend()
+
+plt.tight_layout()
+plt.savefig('../figures/regression.png', dpi=150, bbox_inches='tight')
+plt.show()
+OUTPUT:
+<Figure size 1320x495 with 2 Axes>
+
+CELL 10 [markdown]
+## 3. Classification: predict Hiring Trend 2026
+
+CELL 11 [code]
+Xc = df[clf_features]
+yc = df['Hiring_Trend_2026']
+labels = ['Growing', 'Stable', 'Declining']
+
+Xc_train, Xc_test, yc_train, yc_test = train_test_split(
+    Xc, yc, test_size=0.2, random_state=RANDOM_STATE, stratify=yc)
+
+print('Class share in the data:')
+print(yc.value_counts(normalize=True).round(3).to_string())
+
+clf_models = {
+    'Baseline (most common)': DummyClassifier(strategy='most_frequent'),
+    'Logistic Regression':    LogisticRegression(max_iter=1000),
+    'Random Forest':          RandomForestClassifier(n_estimators=300, min_samples_leaf=5,
+                                                     random_state=RANDOM_STATE, n_jobs=-1),
+}
+
+skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+clf_pipes, rows = {}, []
+for name, model in clf_models.items():
+    pipe = Pipeline([('prep', make_preprocessor(clf_nominal, clf_numeric)), ('model', model)])
+    pipe.fit(Xc_train, yc_train)
+    pred = pipe.predict(Xc_test)
+    cv_acc = cross_val_score(pipe, Xc, yc, cv=skf, scoring='accuracy').mean()
+    rows.append({'Model': name,
+                 'Accuracy': accuracy_score(yc_test, pred),
+                 'Macro F1': f1_score(yc_test, pred, average='macro'),
+                 '5-fold CV accuracy': cv_acc})
+    clf_pipes[name] = pipe
+
+clf_results = pd.DataFrame(rows).round(3)
+clf_results
+OUTPUT:
+Class share in the data:
+Hiring_Trend_2026
+Growing      0.337
+Stable       0.337
+Declining    0.327
+
+OUTPUT:
+                    Model  Accuracy  Macro F1  5-fold CV accuracy
+0  Baseline (most common)     0.337     0.168               0.337
+1     Logistic Regression     0.333     0.329               0.325
+2           Random Forest     0.325     0.322               0.332
+
+CELL 12 [code]
+# Confusion matrix and per-class report for the Random Forest
+best_clf = clf_pipes['Random Forest']
+pred_rf = best_clf.predict(Xc_test)
+
+print(classification_report(yc_test, pred_rf, labels=labels, zero_division=0))
+
+cm = confusion_matrix(yc_test, pred_rf, labels=labels)
+fig, ax = plt.subplots(figsize=(5.5, 4.5))
+ConfusionMatrixDisplay(cm, display_labels=labels).plot(ax=ax, cmap='Blues', colorbar=False)
+ax.set_title('Random Forest: hiring trend (test set)')
+plt.tight_layout()
+plt.savefig('../figures/confusion_matrix.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+# Is the accuracy really different from random guessing (1/3)?
+k, n = int((pred_rf == yc_test).sum()), len(yc_test)
+test = stats.binomtest(k, n, p=1/3, alternative='greater')
+print(f'Correct: {k} of {n} = {k/n:.3f} | one-sided binomial test vs 1/3: p = {test.pvalue:.3f}')
+OUTPUT:
+              precision    recall  f1-score   support
+
+     Growing       0.34      0.38      0.36       202
+      Stable       0.33      0.34      0.34       202
+   Declining       0.30      0.25      0.27       196
+
+    accuracy                           0.33       600
+   macro avg       0.32      0.32      0.32       600
+weighted avg       0.32      0.33      0.32       600
+
+
+OUTPUT:
+<Figure size 605x495 with 1 Axes>
+OUTPUT:
+Correct: 195 of 600 = 0.325 | one-sided binomial test vs 1/3: p = 0.682
+
+
+CELL 13 [markdown]
+**What this means**
+
+- **Accuracy is about 33%, the same as random guessing.** The three classes are almost equal in size (33.7% / 33.7% / 32.7%), so even the "always guess the most common class" baseline only reaches 33.7%.
+- **Macro F1 is about 0.32 for the models.** The baseline's macro F1 is lower (0.17) only because it never predicts two of the three classes. It does not mean the baseline is worse at predicting.
+- **The Random Forest's 32.5% is not better than chance** (binomial test against 1/3: p = 0.68). Cross-validated accuracy tells the same story (about 33%).
+- **The confusion matrix is spread across all cells,** with no strong diagonal. The model does not tell Growing, Stable and Declining jobs apart.
+- This matches the chi-square test in the EDA (automation level vs hiring trend, p = 0.71).
+
+CELL 14 [markdown]
+## 4. Feature importance
+
+We use **permutation importance** on the test set: shuffle one feature at a time and see how much the score drops. A big drop means the model relied on that feature. It works on the original columns (before one-hot encoding), so each feature gets one bar.
+
+CELL 15 [code]
+def perm_table(pipe, X_te, y_te, scoring):
+    r = permutation_importance(pipe, X_te, y_te, n_repeats=10, scoring=scoring,
+                               random_state=RANDOM_STATE, n_jobs=-1)
+    return (pd.DataFrame({'Feature': X_te.columns,
+                          'Importance': r.importances_mean,
+                          'Std': r.importances_std})
+              .sort_values('Importance', ascending=False).reset_index(drop=True))
+
+imp_reg = perm_table(reg_pipes['Random Forest'], X_test, y_test, 'r2')
+imp_clf = perm_table(clf_pipes['Random Forest'], Xc_test, yc_test, 'accuracy')
+
+fig, ax = plt.subplots(1, 2, figsize=(13, 5.5))
+for a, imp, title in [(ax[0], imp_reg, 'Predicting AI risk (drop in R²)'),
+                      (ax[1], imp_clf, 'Predicting hiring trend (drop in accuracy)')]:
+    top = imp.head(12).iloc[::-1]
+    a.barh(top['Feature'], top['Importance'], xerr=top['Std'], color='#4C72B0')
+    a.axvline(0, color='black', lw=1)
+    a.set_title(title)
+plt.tight_layout()
+plt.savefig('../figures/feature_importance.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+print('Largest importance, regression:    ', imp_reg['Importance'].max().round(4))
+print('Largest importance, classification:', imp_clf['Importance'].max().round(4))
+imp_reg.head(8)
+OUTPUT:
+<Figure size 1430x605 with 2 Axes>
+OUTPUT:
+Largest importance, regression:     0.0088
+Largest importance, classification: 0.0048
+
+OUTPUT:
+              Feature  Importance       Std
+0   Performance_Score    0.008819  0.003085
+1    Years_Experience    0.006680  0.005259
+2        Company_Size    0.006624  0.002201
+3            Industry    0.005888  0.002427
+4         Skill_Azure    0.002413  0.001543
+5  Average_Salary_USD    0.001740  0.004371
+6    Skill_Leadership    0.001002  0.001377
+7    Automation_Level    0.000994  0.001787
+
+CELL 16 [markdown]
+**What this means**
+
+- **Every importance is tiny.** The biggest is about 0.009 (Performance Score when predicting AI risk). That is less than one percentage point of R² on a model whose R² is already about 0.
+- **Many error bars cross zero,** so the features at the top are not clearly different from the ones at the bottom.
+- **The order of the bars is mostly noise.** With no real signal, whichever features happen to line up with random patterns in the test rows come out on top. We should not read "Company Size matters" or "Performance Score matters" into this chart.
+- **Conclusion:** no single feature drives AI risk or hiring trend in this dataset. This agrees with the EDA, where job title was the only (weak) factor.
+
+CELL 17 [markdown]
+## 5. Clustering (bonus): job "types"
+
+KMeans groups jobs that look alike. We cluster on three standardised measures: AI risk, salary and future demand. First we check which number of clusters fits best (elbow plot and silhouette score).
+
+CELL 18 [code]
+cluster_cols = ['AI_Replacement_Risk', 'Average_Salary_USD', 'Future_Demand_Score']
+Z = StandardScaler().fit_transform(df[cluster_cols])
+
+ks = range(2, 9)
+inertia, sil = [], []
+for k in ks:
+    km = KMeans(n_clusters=k, n_init=10, random_state=RANDOM_STATE).fit(Z)
+    inertia.append(km.inertia_)
+    sil.append(silhouette_score(Z, km.labels_))
+
+fig, ax = plt.subplots(1, 2, figsize=(11, 4))
+ax[0].plot(list(ks), inertia, 'o-'); ax[0].set_title('Elbow plot'); ax[0].set_xlabel('k'); ax[0].set_ylabel('Inertia')
+ax[1].plot(list(ks), sil, 'o-', color='darkorange'); ax[1].set_title('Silhouette score'); ax[1].set_xlabel('k')
+plt.tight_layout()
+plt.savefig('../figures/elbow.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Silhouette by k:', {k: round(s, 3) for k, s in zip(ks, sil)})
+OUTPUT:
+<Figure size 1210x440 with 2 Axes>
+OUTPUT:
+Silhouette by k: {2: 0.246, 3: 0.242, 4: 0.27, 5: 0.271, 6: 0.286, 7: 0.283, 8: 0.28}
+
+
+CELL 19 [code]
+K = 4   # four "types" is easy to explain on a slide
+km = KMeans(n_clusters=K, n_init=10, random_state=RANDOM_STATE).fit(Z)
+df['Cluster'] = km.labels_
+
+profile = (df.groupby('Cluster')
+             .agg(Jobs=('Employee_ID', 'count'),
+                  Avg_AI_Risk=('AI_Replacement_Risk', 'mean'),
+                  Avg_Salary=('Average_Salary_USD', 'mean'),
+                  Avg_Future_Demand=('Future_Demand_Score', 'mean'))
+             .round(2))
+profile
+OUTPUT:
+         Jobs  Avg_AI_Risk  Avg_Salary  Avg_Future_Demand
+Cluster                                                  
+0         762         0.59   172402.64               0.40
+1         740         0.74    77668.31               0.66
+2         757         0.25    87461.31               0.52
+3         741         0.44   168517.77               0.83
+
+CELL 20 [markdown]
+The four clusters differ clearly in pay, risk and demand, because KMeans is *made* to split the data into groups. That doesn't mean the groups are real. Next we look at whether they are natural groups.
+
+CELL 21 [code]
+# Give each cluster a readable name from its profile (so the names survive a re-run)
+hi_risk = profile['Avg_AI_Risk'].idxmax()
+lo_risk = profile['Avg_AI_Risk'].idxmin()
+rest = [c for c in profile.index if c not in (hi_risk, lo_risk)]
+rest_by_demand = profile.loc[rest, 'Avg_Future_Demand'].sort_values()
+names = {hi_risk: 'At-risk, lower-paid',
+         lo_risk: 'Safe, lower-paid',
+         rest_by_demand.index[1]: 'Well-paid & in demand',
+         rest_by_demand.index[0]: 'Well-paid, low demand'}
+df['Cluster_Name'] = df['Cluster'].map(names)
+
+profile_named = profile.rename(index=names).sort_values('Avg_AI_Risk', ascending=False)
+profile_named
+
+fig, ax = plt.subplots(figsize=(8.5, 6))
+sns.scatterplot(data=df, x='Average_Salary_USD', y='AI_Replacement_Risk',
+                hue='Cluster_Name', palette='tab10', alpha=0.6, s=22, ax=ax)
+ax.set_title('KMeans job types (k = 4): salary vs AI risk')
+ax.set_xlabel('Average salary (USD)'); ax.set_ylabel('AI replacement risk')
+ax.legend(title='Job type', loc='upper center', bbox_to_anchor=(0.5, -0.12), ncol=2)
+plt.tight_layout()
+plt.savefig('../figures/clusters.png', dpi=150, bbox_inches='tight')
+plt.show()
+OUTPUT:
+<Figure size 935x660 with 1 Axes>
+
+CELL 22 [markdown]
+**What this means**
+
+- **Four job "types"** (names are generated from each cluster's averages):
+  - **At-risk, lower-paid:** highest AI risk (about 0.74), salary about $78k.
+  - **Safe, lower-paid:** lowest AI risk (about 0.25), salary about $87k.
+  - **Well-paid, low demand:** salary about $172k, but lowest future demand (about 0.40).
+  - **Well-paid & in demand:** salary about $169k, highest demand (about 0.83), middling risk (about 0.44).
+- **These are not natural groups.** The silhouette scores are low (0.24–0.29) and there is no sharp bend in the elbow plot, so the data is spread evenly rather than forming separate clusters. The clusters are just useful slices of a smooth cloud of points.
+- **Use them for description only:** they give the dashboard a simple way to talk about "types" of jobs, but they should not be presented as a discovery.
+- Since the variables are unrelated, a "well-paid and safe" or "low-paid and at-risk" label says nothing about cause.
+
+CELL 23 [markdown]
+## 6. Save results and the model for the dashboard
+
+We save the result tables, and a ready-to-use **Random Forest pipeline** (preprocessing + model, trained on all 3,000 rows) for Person 4. The file also stores the allowed values and default values for each input, so the dashboard can fill in anything the user doesn't enter.
+
+CELL 24 [code]
+reg_results.to_csv('../data/model_results_regression.csv', index=False)
+clf_results.to_csv('../data/model_results_classification.csv', index=False)
+imp_reg.to_csv('../data/feature_importance_regression.csv', index=False)
+imp_clf.to_csv('../data/feature_importance_classification.csv', index=False)
+profile_named.to_csv('../data/cluster_profiles.csv')
+
+# Final model: same Random Forest, trained on ALL rows
+final_model = Pipeline([
+    ('prep', make_preprocessor(reg_nominal, reg_numeric)),
+    ('model', RandomForestRegressor(n_estimators=200, min_samples_leaf=5,
+                                    random_state=RANDOM_STATE, n_jobs=-1)),
+]).fit(X, y)
+
+# Defaults and allowed values, so the dashboard can predict from just a few inputs
+categorical_options = {c: sorted(df[c].unique().tolist()) for c in ordinal_cols + reg_nominal}
+for c in ordinal_cols:
+    categorical_options[c] = ordinal_orders[c]
+defaults = {c: df[c].mode()[0] for c in ordinal_cols + reg_nominal}
+defaults.update({c: float(df[c].median()) for c in reg_numeric})
+
+# Average risk per job title: a simple, honest fallback for the dashboard
+risk_by_job = df.groupby('Job_Title')['AI_Replacement_Risk'].mean().round(3).to_dict()
+
+joblib.dump({'model': final_model,
+             'features': reg_features,
+             'categorical_options': categorical_options,
+             'defaults': defaults,
+             'risk_by_job': risk_by_job,
+             'overall_mean_risk': float(y.mean()),
+             'test_r2': float(reg_results.loc[reg_results.Model == 'Random Forest', 'Test R²'].iloc[0]),
+             'sklearn_version': __import__('sklearn').__version__},
+            '../app/model.joblib')
+print('Saved ../app/model.joblib')
+OUTPUT:
+Saved ../app/model.joblib
+
+
+CELL 25 [code]
+# Quick check: reload the file and predict one example job, using only a few inputs
+bundle = joblib.load('../app/model.joblib')
+
+def predict_risk(**inputs):
+    row = {**bundle['defaults'], **inputs}                 # fill the rest with defaults
+    return float(bundle['model'].predict(pd.DataFrame([row])[bundle['features']])[0])
+
+example = dict(Job_Title='DevOps Engineer', Industry='Finance', Country='Canada',
+               Education_Level='Master', Years_Experience=8)
+print('Predicted AI risk:', round(predict_risk(**example), 3))
+print('Average risk for that job title:', bundle['risk_by_job']['DevOps Engineer'])
+print('Average risk overall:', round(bundle['overall_mean_risk'], 3))
+OUTPUT:
+Predicted AI risk: 0.562
+Average risk for that job title: 0.569
+Average risk overall: 0.503
+
+
+CELL 26 [markdown]
+## Summary
+
+| Task | Best result | Compared with guessing |
+|---|---|---|
+| Predict AI risk (regression) | Test R² ≈ 0, RMSE ≈ 0.26 | Same as always predicting the average |
+| Predict hiring trend (classification) | Accuracy ≈ 33% (p = 0.68 vs chance) | Same as random guessing |
+| Feature importance | Every feature below 0.01 | No feature drives the outcome |
+| Clustering | 4 groups, low silhouette (0.27) | Useful for description, not natural groups |
+
+**Conclusion (RQ4):** No model can predict a job's AI replacement risk or its hiring trend from the features in this dataset. This agrees with the EDA, where almost no variables were related, and it supports the idea that the data was generated randomly (synthetic).
+
+**Limitations**
+- The data looks synthetic, so these results say little about the real job market.
+- It is a single snapshot, not a history over time.
+- AI replacement risk is an estimate, not an observed outcome.
+- Correlation and prediction are not causation.
+
+**For Person 4 (dashboard):** `app/model.joblib` holds the model, the allowed values for each input, sensible defaults, and the average risk per job title. Because the model can't beat the average, the dashboard's "check your job's AI risk" box should show the **average risk for the chosen job title** (from `risk_by_job`) as the main number and say clearly that the model prediction is not reliable.

@@ -1,0 +1,4 @@
+Model,Accuracy,Macro F1,5-fold CV accuracy
+Baseline (most common),0.337,0.168,0.337
+Logistic Regression,0.333,0.329,0.325
+Random Forest,0.325,0.322,0.332

@@ -1,0 +1,20 @@
+# Optional template: copy to .github/workflows/check-dashboard.yml to enable CI.
+name: Dashboard checks
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            ai_jobs_dashboard/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v test_dashboard.py
+        working-directory: ai_jobs_dashboard
