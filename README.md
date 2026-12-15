@@ -2,11 +2,13 @@
 
 Master's Data Science Engineering with Python group project: data preparation, exploratory analysis, machine learning, and an interactive Streamlit dashboard.
 
+**Live public dashboard:** [ai-impact-on-jobs-momoodiane.streamlit.app](https://ai-impact-on-jobs-momoodiane.streamlit.app/)
+
 The dashboard explores 3,000 supplied profiles across 20 occupations and 10 countries. It makes the evidence and limitations visible: the risk scores were already in the original CSV, their estimation method is undocumented, and the tested models performed around baseline levels. This is an academic data exploration, not a validated personal career-risk predictor.
 
 ## Run the dashboard locally
 
-Install **Python 3.12** and Git, then clone this repository. For a private repository, your GitHub account needs access; alternatively use **Code → Download ZIP** after signing in.
+Install **Python 3.12** and Git, then clone this public repository. Alternatively, use **Code → Download ZIP** on GitHub.
 
 ```sh
 git clone https://github.com/MomooDiane/ai-impact-on-jobs.git
@@ -76,4 +78,4 @@ The 10 checks cover source totals and boundaries, filter intersections and persi
 
 ## Deployment and teammate access
 
-The application is prepared for **Streamlit Community Cloud**. See [DEPLOYMENT.md](DEPLOYMENT.md) for the exact entrypoint, Python version, sharing configuration, and update process. Deployment status will be recorded there once the account connection and deployment are complete.
+The application uses **Streamlit Community Cloud**. See [DEPLOYMENT.md](DEPLOYMENT.md) for the exact entrypoint, Python version, sharing configuration, deployment status, and update process. This repository is public, so teammates can clone it without a GitHub invitation. The committed dependencies were also installed in a fresh Python 3.12 environment, where all 10 tests passed.

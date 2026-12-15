@@ -11,7 +11,17 @@
 | Dependency file | `ai_jobs_dashboard/requirements.txt` (root requirements also references it) |
 | Secrets | None |
 
-Deployment is pending Streamlit account sign-in/connection. A local URL is not a teammate-accessible hosted deployment.
+Hosted URL: **https://ai-impact-on-jobs-momoodiane.streamlit.app/**
+
+**Status: live and public.** Deployed from `main` using Python 3.12.16. The repository is also public. Streamlit's Share dialog was checked and “Make this app public” is enabled; teammates can use the hosted link without a repository invitation.
+
+Verified on 15 December 2026:
+
+- The hosted Overview loads its charts and the expected full-file findings.
+- Country=Canada returns 285 profiles and warns about small occupation groups.
+- The feature-importance view displays the nine classification features below −1 accuracy percentage point.
+- Canada plus a Python search returns 76 profiles; the downloaded CSV contains exactly those 76 rows and six selected columns.
+- Pinned dependencies installed successfully in the cloud. A separate fresh local Python 3.12 environment also installed them and passed all 10 automated checks.
 
 ## Deploy
 
