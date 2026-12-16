@@ -23,6 +23,13 @@ Verified on 15 December 2026:
 - Canada plus a Python search returns 76 profiles; the downloaded CSV contains exactly those 76 rows and six selected columns.
 - Pinned dependencies installed successfully in the cloud. A separate fresh local Python 3.12 environment also installed them and passed all 10 automated checks.
 
+Compact-layout update verified locally on 16 December 2026:
+
+- Blue theme, a thin DAMG6105 course banner, five native tabs, and eight Overview cards.
+- Desktop checks at 1085 × 848 with the filter drawer open: the Overview and default Skills, Evidence, and Data views require little or no vertical scrolling. Profiles uses compact controls and eight groups per chart.
+- At 403 px width, cards wrap into two columns without clipping or horizontal page overflow.
+- All 11 automated checks pass, including compact subviews, pagination, complete source tables, and filter persistence.
+
 ## Deploy
 
 1. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/).

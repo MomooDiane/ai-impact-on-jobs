@@ -72,17 +72,22 @@ class DashboardTests(unittest.TestCase):
         self.assertFalse(at.exception)
         return at
 
+    def go(self, at, page):
+        labels = {'Explore profiles': 'Profiles', 'Skills & upskilling': 'Skills', 'Test the evidence': 'Evidence'}
+        at.session_state['navigation_v3'] = labels.get(page, page)
+        return at
+
     def test_canada_warning_and_filter_persistence_across_fixed_evidence(self):
         at = self.app()
-        at.radio(key='navigation_v2').set_value('Explore profiles').run()
+        self.go(at, 'Explore profiles').run()
         at.multiselect(key='selection_Country').set_value(['Canada']).run()
         self.assertTrue(any('20 of 20 groups' in item.value for item in at.warning))
         self.assertIn('285', '\n'.join(m.value for m in at.markdown))
         at.checkbox(key='hide_small').check().run()
         self.assertTrue(any('No groups remain' in item.value for item in at.info))
-        at.radio(key='navigation_v2').set_value('Test the evidence').run()
+        self.go(at, 'Test the evidence').run()
         self.assertEqual(len(at.sidebar.multiselect), 0)
-        at.radio(key='navigation_v2').set_value('Explore profiles').run()
+        self.go(at, 'Explore profiles').run()
         self.assertEqual(at.multiselect(key='selection_Country').value, ['Canada'])
         at.sidebar.button(key='reset').click().run()
         self.assertEqual(at.multiselect(key='selection_Country').value, [])
@@ -90,7 +95,7 @@ class DashboardTests(unittest.TestCase):
     def test_navigation_all_chart_views_and_signed_importance(self):
         at = self.app()
         for page in ['Explore profiles', 'Skills & upskilling', 'Test the evidence', 'Methods & data']:
-            at.radio(key='navigation_v2').set_value(page).run()
+            self.go(at, page).run()
             self.assertFalse(at.exception, page)
             if page == 'Explore profiles':
                 for view in ['Relationships', 'Salary distributions', 'Group comparisons']:
@@ -102,16 +107,19 @@ class DashboardTests(unittest.TestCase):
                     self.assertFalse(at.exception, task)
                     if task == 'Feature importance':
                         spec = json.loads(at.get('plotly_chart')[0].proto.spec)
-                        self.assertEqual(len(spec['data'][0]['y']), 36)
+                        self.assertEqual(len(spec['data'][0]['y']), 12)
+                        self.assertIn('Years Experience', spec['data'][0]['y'])
+                        self.assertIn('Skill Leadership', spec['data'][0]['y'])
+                        self.assertEqual(at.dataframe[-1].value.shape, (36, 3))
                         self.assertLess(spec['layout']['xaxis']['range'][0], 0)
                         self.assertGreater(spec['layout']['xaxis']['range'][1], 0)
-                        self.assertTrue(any('9 of 36' in item.value for item in at.info))
+                        self.assertTrue(any('9 of 36' in item.value for item in at.caption))
                         at.selectbox(key='importance_direction').set_value('Negative importance').run()
                         self.assertFalse(at.exception)
 
     def test_data_search_column_selection_and_empty_matches(self):
         at = self.app()
-        at.radio(key='navigation_v2').set_value('Methods & data').run()
+        self.go(at, 'Methods & data').run()
         at.multiselect(key='selection_Country').set_value(['Canada']).run()
         at.text_input(key='data_search').set_value('Python').run()
         expected = read_data().query("Country == 'Canada'")
@@ -124,6 +132,35 @@ class DashboardTests(unittest.TestCase):
         at.multiselect(key='data_columns').set_value([]).run()
         self.assertFalse(at.exception)
         self.assertTrue(any('Choose at least one column' in item.value for item in at.info))
+
+    def test_compact_views_preserve_complete_data(self):
+        at = self.app()
+        self.assertEqual([tab.label for tab in at.get('tab')], ['Overview', 'Profiles', 'Skills', 'Evidence', 'Methods & data'])
+        self.go(at, 'Explore profiles').run()
+        spec = json.loads(at.get('plotly_chart')[0].proto.spec)
+        self.assertEqual(len(spec['data'][1]['y']), 8)
+        self.assertEqual(len(at.dataframe[0].value), 20)
+        at.selectbox(key='group_page').set_value(2).run()
+        spec = json.loads(at.get('plotly_chart')[0].proto.spec)
+        self.assertEqual(len(spec['data'][1]['y']), 4)
+        self.go(at, 'Skills & upskilling').run()
+        at.segmented_control(key='skills_view').set_value('Upskilling flags').run()
+        self.assertFalse(at.exception)
+        self.assertEqual(len(at.dataframe[0].value), 3)
+        self.go(at, 'Test the evidence').run()
+        at.segmented_control(key='statistics_view').set_value('Correlations').run()
+        self.assertEqual(at.dataframe[0].value.shape, (8, 8))
+        at.segmented_control(key='statistics_view').set_value('Statistical tests').run()
+        at.checkbox(key='adjust_p').check().run()
+        self.assertIn('Holm p (six tests)', at.dataframe[0].value.columns)
+        at.selectbox(key='evidence_task').set_value('Feature importance').run()
+        at.selectbox(key='importance_direction').set_value('All 36 features').run()
+        at.selectbox(key='importance_page').set_value(2).run()
+        self.assertEqual(at.dataframe[-1].value.shape, (36, 3))
+        self.go(at, 'Methods & data').run()
+        for view in ['Sources', 'Model details', 'Composition', 'Data browser']:
+            at.segmented_control(key='methods_view').set_value(view).run()
+            self.assertFalse(at.exception, view)
 
 
 if __name__ == "__main__":

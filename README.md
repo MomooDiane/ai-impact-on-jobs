@@ -1,6 +1,6 @@
 # AI Impact on Jobs
 
-Master's Data Science Engineering with Python group project: data preparation, exploratory analysis, machine learning, and an interactive Streamlit dashboard.
+DAMG6105 Data Science Eng with Python group project: data preparation, exploratory analysis, machine learning, and an interactive Streamlit dashboard.
 
 **Live public dashboard:** [ai-impact-on-jobs-momoodiane.streamlit.app](https://ai-impact-on-jobs-momoodiane.streamlit.app/)
 
@@ -42,13 +42,15 @@ If you downloaded the ZIP, extract it and open a terminal in the extracted repos
 
 ## Dashboard navigation
 
-- **Overview:** full-file findings, risk-score distribution, and hiring-label balance.
-- **Explore profiles:** filters, visible group sizes and score spread, salary distributions, and relationships with salary, growth, or demand.
-- **Skills & upskilling:** listed skill frequencies and upskilling shares.
-- **Test the evidence:** statistics, model baselines, train/test comparison, signed importance, and optional clusters.
+- **Overview:** eight compact finding cards, risk-score distribution, and hiring-label balance.
+- **Profiles:** filters, visible group sizes and score spread, salary distributions, and relationships with salary, growth, or demand.
+- **Skills:** listed skill frequencies and upskilling shares.
+- **Evidence:** statistics, model baselines, train/test comparison, signed importance, and optional clusters.
 - **Methods & data:** source lineage, definitions, model parameters, searchable profiles, and CSV exports.
 
-Profile filters persist across exploration pages. Blank filter fields include all values. Overview and Test the evidence always retain the full-file/original evaluation scope. Table downloads follow filters, search, and selected columns; statistical downloads retain full-file scope.
+The blue interface uses a thin course banner and native tabs. Long charts are paginated; detail tables and secondary views open on demand to reduce page scrolling.
+
+Profile filters persist across exploration pages. Blank filter fields include all values. Overview and Evidence always retain the full-file/original evaluation scope. Table downloads follow filters, search, and selected columns; statistical downloads retain full-file scope.
 
 ## Repository contents
 
@@ -74,8 +76,8 @@ python -m unittest -v test_dashboard.py
 
 An optional Actions configuration is provided at `docs/dashboard-checks.yml`. To enable it later, place it at `.github/workflows/check-dashboard.yml` using a GitHub login with workflow permission. It is currently a template, not an active CI workflow.
 
-The 10 checks cover source totals and boundaries, filter intersections and persistence, small-group warnings, statistical calculations, signed importance, navigation, and searchable selected-column data. Browser checks additionally verified desktop/narrow layouts and a filtered CSV download. See the [dashboard README](ai_jobs_dashboard/README.md), [BIE audit](ai_jobs_dashboard/BIE_INSIGHT_AUDIT.md), and [adversarial review](ai_jobs_dashboard/DASHBOARD_ADVERSARIAL_REVIEW.md).
+The 11 checks cover source totals and boundaries, filter intersections and persistence, small-group warnings, statistical calculations, signed importance, navigation, and searchable selected-column data. Browser checks additionally verified desktop/narrow layouts and a filtered CSV download. See the [dashboard README](ai_jobs_dashboard/README.md), [BIE audit](ai_jobs_dashboard/BIE_INSIGHT_AUDIT.md), and [adversarial review](ai_jobs_dashboard/DASHBOARD_ADVERSARIAL_REVIEW.md).
 
 ## Deployment and teammate access
 
-The application uses **Streamlit Community Cloud**. See [DEPLOYMENT.md](DEPLOYMENT.md) for the exact entrypoint, Python version, sharing configuration, deployment status, and update process. This repository is public, so teammates can clone it without a GitHub invitation. The committed dependencies were also installed in a fresh Python 3.12 environment, where all 10 tests passed.
+The application uses **Streamlit Community Cloud**. See [DEPLOYMENT.md](DEPLOYMENT.md) for the exact entrypoint, Python version, sharing configuration, deployment status, and update process. This repository is public, so teammates can clone it without a GitHub invitation. The committed dependencies were also installed in a fresh Python 3.12 environment, where all 11 tests passed.
