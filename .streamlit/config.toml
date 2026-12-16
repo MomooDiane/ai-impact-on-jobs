@@ -1,12 +1,50 @@
+# Financial Light palette adapted from jmedia65/awesome-streamlit-themes.
+# Attribution: ai_jobs_dashboard/licenses/awesome-streamlit-themes.txt
 [theme]
-primaryColor = "#2474C7"
-backgroundColor = "#F6FAFE"
+base = "light"
+primaryColor = "#1E3A8A"
+backgroundColor = "#FEFEFE"
+secondaryBackgroundColor = "#F8FAFC"
+textColor = "#1F2937"
+linkColor = "#1E40AF"
+borderColor = "#D1D5DB"
+showWidgetBorder = true
+baseRadius = "0.375rem"
+font = "Inter"
+headingFont = "Inter"
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#F1F5F9"
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#203B55"
-font = "sans serif"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/Inter_18pt-Regular.ttf"
+style = "normal"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/Inter_18pt-Medium.ttf"
+style = "normal"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/Inter_18pt-SemiBold.ttf"
+style = "normal"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/Inter_18pt-Bold.ttf"
+style = "normal"
+weight = 700
 
 [server]
 headless = true
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false

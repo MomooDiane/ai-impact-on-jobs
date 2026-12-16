@@ -48,7 +48,7 @@ If you downloaded the ZIP, extract it and open a terminal in the extracted repos
 - **Evidence:** statistics, model baselines, train/test comparison, signed importance, and optional clusters.
 - **Methods & data:** source lineage, definitions, model parameters, searchable profiles, and CSV exports.
 
-The blue interface uses a thin course banner and native tabs. Long charts are paginated; detail tables and secondary views open on demand to reduce page scrolling.
+The Financial Light interface uses navy accents, locally bundled Inter fonts, a thin course banner, and native tabs. Overview charts sit in compact BI panels, with definitions available from Metric guide. Long charts are paginated; detail tables and secondary views open on demand to reduce page scrolling.
 
 Profile filters persist across exploration pages. Blank filter fields include all values. Overview and Evidence always retain the full-file/original evaluation scope. Table downloads follow filters, search, and selected columns; statistical downloads retain full-file scope.
 

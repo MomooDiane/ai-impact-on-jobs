@@ -56,3 +56,9 @@ The 11 checks cover compact views and pagination, source totals/boundaries, inte
 ## Shared deployment
 
 See [deployment instructions and status](../DEPLOYMENT.md). The cloud entrypoint from the repository root is `ai_jobs_dashboard/app.py`, using Python 3.12 and the committed requirements. No secrets are required.
+
+## Design sources
+
+Financial Light palette and bundled Inter fonts adapted from [Awesome Streamlit Themes](https://github.com/jmedia65/awesome-streamlit-themes/tree/main/themes/financial). Theme attribution is in `licenses/awesome-streamlit-themes.txt`; the font license is in `static/OFL-Inter.txt`. Static serving supplies the fonts locally, without a third-party font request.
+
+Compact bordered chart panels and on-demand metric definitions take layout inspiration from [Streamlit’s Nimbus BI demo](https://github.com/streamlit/demos/tree/main/bi-dashboard). The application retains its existing native tabs and analytics; it does not import the demo’s special-build dependencies or simulated AI assistant.

@@ -10,9 +10,9 @@ from analytics import (ROOT, FILTER_COLUMNS, RISK_ORDER, EDUCATION_ORDER, NUMERI
     skill_summary, statistical_evidence, automation_hiring, upskilling_by_automation)
 
 st.set_page_config(page_title="Exploring an AI Jobs Dataset", page_icon="◈", layout="wide")
-BLUE, TEAL, GRAY = "#2474C7", "#178B96", "#65758B"
+BLUE, TEAL, GRAY = "#1E3A8A", "#168A91", "#64748B"
 HIRING_COLORS = {"Growing": TEAL, "Stable": BLUE, "Declining": "#7995B6"}
-px.defaults.color_discrete_sequence = [BLUE, TEAL, "#83B8E6", "#476D99"]
+px.defaults.color_discrete_sequence = [BLUE, TEAL, "#93B5DE", "#607A9B"]
 LABELS = {"Job_Title": "Occupation", "Industry": "Industry", "Country": "Country",
     "Education_Level": "Education", "AI_Replacement_Risk": "Supplied risk score (0–1)",
     "Future_Demand_Score": "Supplied demand score (0–1)", "Average_Salary_USD": "Annual salary field (USD)",
@@ -23,28 +23,33 @@ st.markdown("""<style>
 [data-testid="stVerticalBlock"]{gap:.65rem}
 h1,h2,h3{letter-spacing:-.025em}
 h3{font-size:1.1rem!important;padding:.2rem 0!important}
-section[data-testid="stSidebar"]{border-right:1px solid #DFEAF4;background:#FAFCFF}
+section[data-testid="stSidebar"]{border-right:1px solid #DFEAF4;background:#F1F5F9}
 [data-testid="stSidebarUserContent"]{padding-top:1rem}
-.topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 14px;background:#EAF4FF;border:1px solid #D2E6FA;border-radius:8px;padding:9px 14px;margin-bottom:3px}
-.topbar h1{font-size:1.2rem;font-weight:700;color:#18538D;margin:0;padding:0;line-height:1.4}
-.topbar span{font-size:.88rem;color:#386489;line-height:1.4}
+.topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 14px;background:#172E60;border:1px solid #172E60;border-radius:8px;padding:9px 14px;margin-bottom:3px}
+.topbar h1{font-size:1.2rem;font-weight:700;color:#FFFFFF!important;margin:0;padding:0;line-height:1.4}
+.topbar span{font-size:.88rem;color:#DCE7FC;line-height:1.4}
 .source-note{font-size:.85rem;color:#526A81;line-height:1.45;margin:0}
 .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:9px;margin:3px 0 7px}
 .overview-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.card{background:white;border:1px solid #DAE7F4;border-radius:9px;padding:10px 12px;min-width:0}
+.card{background:white;border:1px solid #E2E8F0;border-top:3px solid #1E3A8A;border-radius:7px;padding:9px 12px;box-shadow:0 1px 2px #0F172A08;min-width:0}
 .card .label{font-size:.85rem;color:#52677D;overflow-wrap:anywhere}
-.card .value{font-size:1.4rem;font-weight:700;color:#18538D;margin:3px 0;line-height:1.2;overflow-wrap:anywhere}
+.card .value{font-size:1.4rem;font-weight:700;color:#172E60;margin:3px 0;line-height:1.2;overflow-wrap:anywhere}
 .card .detail{font-size:.8rem;color:#65758B;line-height:1.35}
 .scope{color:#526A81;margin:0 0 3px;font-size:.84rem;line-height:1.4}
 [data-baseweb="tab-list"]{gap:0;border-bottom:1px solid #D7E5F2}
 button[data-baseweb="tab"]{padding:8px 14px;min-height:38px;height:auto;border-radius:7px 7px 0 0;color:#526A81}
 button[data-baseweb="tab"][aria-selected="true"]{background:#EAF4FF;color:#155FA8;font-weight:600}
-[data-baseweb="tab-highlight"]{background:#2474C7;height:3px}
+[data-baseweb="tab-highlight"]{background:#1E3A8A;height:3px}
 .st-key-navigation_v3 [role="tablist"]{gap:4px;border-bottom:1px solid #D2E6FA}
 .st-key-navigation_v3 [role="tab"]{padding:8px 14px;min-height:38px;border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0;color:#526A81}
-.st-key-navigation_v3 [role="tab"][aria-selected="true"]{background:#E6F1FC;border-color:#D2E6FA;color:#155FA8;font-weight:600}
+.st-key-navigation_v3 [role="tab"][aria-selected="true"]{background:#EEF2FF;border-color:#CBD5E1;color:#1E3A8A;font-weight:600}
 [data-testid="stTabContent"]{padding-top:10px}
-div[data-testid="stPlotlyChart"]{background:white;border:1px solid #E4EDF6;border-radius:9px}
+div[data-testid="stPlotlyChart"]{background:white;border:1px solid #E2E8F0;border-radius:7px}
+[data-testid="stVerticalBlockBorderWrapper"]{border-color:#E2E8F0!important;box-shadow:0 1px 3px #0F172A06}
+.st-key-risk_panel [data-testid="stPlotlyChart"],.st-key-hiring_panel [data-testid="stPlotlyChart"]{border:0}
+.st-key-risk_panel h3,.st-key-hiring_panel h3{color:#172E60}
+[data-testid="stPopover"] button{font-size:.82rem}
+
 [data-testid="stCaptionContainer"] p{font-size:.82rem;line-height:1.4}
 @media(max-width:700px){.block-container{padding:3.4rem 1rem 1rem}.overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card .value{font-size:1.25rem}.topbar{padding:8px 12px}button[data-baseweb="tab"]{padding:7px 10px}}
 </style>""", unsafe_allow_html=True)
@@ -71,7 +76,7 @@ def scope(text):
     st.markdown(f'<div class="scope">{html.escape(text)}</div>', unsafe_allow_html=True)
 
 def chart(fig, height=300):
-    fig.update_layout(template="plotly_white", height=height, font=dict(size=12, color="#455E77"),
+    fig.update_layout(template="plotly_white", height=height, font=dict(family="Inter, sans-serif", size=12, color="#475569"),
         margin=dict(l=8, r=12, t=24, b=24), paper_bgcolor="white", plot_bgcolor="white",
         legend_title_text="", legend=dict(orientation="h", y=-.24, x=0), hoverlabel=dict(bgcolor="white"))
     fig.update_xaxes(gridcolor="#EEF0F6", automargin=True); fig.update_yaxes(gridcolor="#EEF0F6", automargin=True)
@@ -102,24 +107,24 @@ def show_overview(full):
         ("Largest correlation |r|", f"{largest:.4f}", "Across 28 numeric-field pairs"),
         ("Risk model test R²", "−0.003", "Random Forest; near baseline"),
         ("Hiring accuracy", "32.5%", "Majority baseline: 33.7%")], overview=True)
-    st.caption("Small occupation differences and weak linear relationships; the tested models stay near baseline. These are findings about this file.")
+    st.caption("In this file: small occupation differences, weak correlations, and model results near baseline.")
     bands = full.Risk_Group.value_counts().reindex(RISK_ORDER).rename_axis("Project band").reset_index(name="Profiles")
     bands["Share"] = bands.Profiles / len(full)
     counts = full.Hiring_Trend_2026.value_counts().reindex(HIRING_ORDER, fill_value=0).rename_axis("Hiring label").reset_index(name="Profiles")
     counts["Share"] = counts.Profiles / len(full)
     left, right = st.columns(2, gap="medium")
-    with left:
+    with left, st.container(border=True, key="risk_panel"):
         st.subheader("Risk-score distribution")
         fig = px.histogram(full, x="AI_Replacement_Risk", nbins=25, labels={"AI_Replacement_Risk": "Supplied risk score (0–1)"})
         for edge in [.35, .65]:
             fig.add_vline(x=edge, line_dash="dot", line_color=GRAY)
-        chart(fig.update_xaxes(range=[0, 1]).update_yaxes(title="Profiles"), 240)
+        chart(fig.update_xaxes(range=[0, 1]).update_yaxes(title="Profiles"), 200)
         st.caption("About one-third in each project band: Low ≤0.35; Medium ≤0.65; High >0.65.")
         values_table(bands.assign(Share=bands.Share.map('{:.1%}'.format)), "Band counts")
-    with right:
+    with right, st.container(border=True, key="hiring_panel"):
         st.subheader("Hiring-label balance")
         fig = px.bar(counts, x="Hiring label", y="Share", color="Hiring label", text="Profiles", color_discrete_map=HIRING_COLORS)
-        chart(fig.update_layout(showlegend=False).update_yaxes(tickformat=".0%", range=[0, 1], title="Profile share"), 240)
+        chart(fig.update_layout(showlegend=False).update_yaxes(tickformat=".0%", range=[0, 1], title="Profile share"), 200)
         st.caption("Growing / Stable: 1,010 each. Declining: 980. Labels are nearly balanced.")
         values_table(counts.assign(Share=counts.Share.map('{:.1%}'.format)), "Hiring counts")
 
@@ -422,7 +427,15 @@ except (OSError, ValueError) as exc:
     st.error(f"Could not load dashboard data: {exc}")
     st.stop()
 st.markdown('<div class="topbar"><h1>AI Impact on Jobs</h1><span>DAMG6105 Data Science Eng with Python</span></div>', unsafe_allow_html=True)
-st.markdown('<div class="source-note">3,000 supplied profiles · Risk estimation method undocumented. Scores are not validated personal probabilities.</div>', unsafe_allow_html=True)
+context, definitions = st.columns([4, 1.25], vertical_alignment="center")
+with context:
+    st.markdown('<div class="source-note">Supplied dataset · Scores are not validated personal probabilities.</div>', unsafe_allow_html=True)
+with definitions:
+    with st.popover("Metric guide", width="stretch"):
+        st.markdown("**What the numbers mean**")
+        st.write("3,000 supplied profiles. Risk scores came from the original CSV; their estimation method is undocumented. The dashboard does not generate personal predictions.")
+        st.write("Occupation effect is the share of observed risk-score variance between occupations. Correlation summarizes linear relationships. Model results use the team’s exported evaluation; compare them with the baseline.")
+        st.caption("Full definitions, sources, and parameters: Methods & data → Sources / Model details.")
 navigation_tabs = st.tabs(PAGES, key="navigation_v3", on_change="rerun")
 page = {"Profiles": "Explore profiles", "Skills": "Skills & upskilling", "Evidence": "Test the evidence"}.get(st.session_state.navigation_v3, st.session_state.navigation_v3)
 filterable = page in ("Explore profiles", "Skills & upskilling", "Methods & data")

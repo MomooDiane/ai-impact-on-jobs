@@ -30,6 +30,8 @@ Compact-layout update verified locally on 16 December 2026:
 - At 403 px width, cards wrap into two columns without clipping or horizontal page overflow.
 - All 11 automated checks pass, including compact subviews, pagination, complete source tables, and filter persistence.
 
+Financial Light design update: navy palette, bundled Inter font files with static serving, bordered Overview panels, and a Metric guide popover. The existing 11 analytical and interaction checks pass. Theme and font attribution are bundled in the dashboard directory.
+
 ## Deploy
 
 1. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/).
