@@ -43,7 +43,7 @@ If you downloaded the ZIP, extract it and open a terminal in the extracted repos
 ## Dashboard navigation
 
 - **Overview:** eight compact finding cards, risk-score distribution, and hiring-label balance.
-- **Profiles:** filters, visible group sizes and score spread, salary distributions, and relationships with salary, growth, or demand.
+- **Profiles:** filters, visible group sizes and score spread, salary distributions.
 - **Skills:** listed skill frequencies and upskilling shares.
 - **Evidence:** statistics, model baselines, train/test comparison, signed importance, and optional clusters.
 - **Methods & data:** source lineage, definitions, model parameters, searchable profiles, and CSV exports.

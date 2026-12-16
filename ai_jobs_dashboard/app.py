@@ -130,7 +130,7 @@ def show_overview(full):
 
 def show_explorer(frame, full):
     st.caption(f"Mean supplied risk {frame.AI_Replacement_Risk.mean():.3f} · Median annual salary ${frame.Average_Salary_USD.median():,.0f} · Salary source year unknown.")
-    view = st.segmented_control("Explore", ["Group comparisons", "Relationships", "Salary distributions"], default="Group comparisons", key="explore_view")
+    view = st.segmented_control("Explore", ["Group comparisons", "Salary distributions"], default="Group comparisons", key="explore_view")
     if view == "Group comparisons":
         compare, ordering, paging = st.columns(3)
         with compare:
@@ -175,22 +175,6 @@ def show_explorer(frame, full):
                 if not subset.empty:
                     chart(px.box(subset, x="AI_Replacement_Risk", y="Job_Title", orientation="h", points=False, labels=LABELS).update_xaxes(range=[0, 1]), 300)
                     st.caption("Compare spread as well as means; inspect the group counts above.")
-    elif view == "Relationships":
-        field = st.selectbox("Compare risk with", ["Average_Salary_USD", "Job_Growth_2030", "Future_Demand_Score"], format_func=lambda x: LABELS[x], key="relationship")
-        st.subheader("Individual profile relationships")
-        if len(frame) > 1 and frame[field].nunique() > 1 and frame.AI_Replacement_Risk.nunique() > 1:
-            st.caption(f"n = {len(frame):,} · Pearson r = {frame[field].corr(frame.AI_Replacement_Risk):.3f} · Linear association, not causation.")
-        else:
-            st.info("Correlation is undefined for a single profile or a constant value.")
-        fig = px.scatter(frame, x=field, y="AI_Replacement_Risk", opacity=.35, hover_data=["Job_Title", "Industry"], labels=LABELS)
-        fig.update_traces(marker=dict(size=5)); fig.update_yaxes(range=[0, 1])
-        if field == "Future_Demand_Score":
-            fig.update_xaxes(range=[0, 1])
-        elif field == "Job_Growth_2030":
-            fig.update_xaxes(range=[-10, 45], ticksuffix="%"); fig.add_vline(x=0, line_dash="dot", line_color=GRAY)
-        chart(fig, 300)
-        st.caption("Demand and 2030 growth are supplied estimates with undocumented methods. Mean profile growth is not aggregate employment growth. Salary price year is unknown.")
-        values_table(frame.groupby("Job_Title").agg(Profiles=("Employee_ID", "size"), Mean_risk=("AI_Replacement_Risk", "mean"), Mean_comparison=(field, "mean")).rename(columns={"Mean_risk": "Mean risk score", "Mean_comparison": f"Mean {LABELS[field]}"}), "Read descriptive values by occupation")
     else:
         dimension = st.selectbox("Salary distribution by", ["Education_Level", "Risk_Group", "Job_Title"], format_func=lambda x: LABELS[x])
         counts = frame.groupby(dimension).size()
@@ -225,11 +209,13 @@ def show_skills(frame):
             st.warning("This skill summary has fewer than 30 profiles.")
         values_table(skills.assign(Share=skills.Share.map('{:.1%}'.format), Upskilling_share=skills.Upskilling_share.map('{:.1%}'.format)).rename(columns={"Mean_risk": "Mean supplied risk", "Upskilling_share": "Upskilling share"}), "All skill values")
     else:
+        st.subheader("Is upskilling flagged more often at higher automation levels?")
+        st.caption("For each automation level: profiles marked Upskilling Needed = Yes ÷ all selected profiles at that level.")
         up = upskilling_by_automation(frame)
         up["Label"] = up.Automation_Level + " · n=" + up.Profiles.astype(str)
         fig = px.bar(up, x="Label", y="Share", text=up.Share.map('{:.1%}'.format), labels={"Label": "Automation level and group size", "Share": "Share flagged for upskilling"})
         chart(fig.update_yaxes(range=[0, 1], tickformat=".0%"), 280)
-        st.caption(f"Shares range from {up.Share.min():.1%} to {up.Share.max():.1%}. Flag-assignment method unknown; descriptive associations only.")
+        st.caption(f"The selected groups range from {up.Share.min():.1%} to {up.Share.max():.1%}: a gap of {(up.Share.max()-up.Share.min())*100:.1f} percentage points. The file supplies the Yes/No flags; how they were assigned is unknown. This does not identify which skills to learn or prove automation causes training needs.")
         if up.Profiles.lt(30).any():
             st.warning("Some groups have n<30. Empty groups are omitted, not shown as 0%.")
         values_table(up[["Automation_Level", "Profiles", "Share"]].assign(Share=up.Share.map('{:.1%}'.format)), "Automation & upskilling values")
@@ -238,13 +224,14 @@ def show_statistics(full):
     view = st.segmented_control("Statistical view", ["Hiring & automation", "Correlations", "Statistical tests"], default="Hiring & automation", key="statistics_view")
     if view == "Hiring & automation":
         st.subheader("Hiring labels look similar across automation levels")
+        st.caption("Each bar represents 100% of profiles at one automation level; segments show the supplied Growing, Stable, and Declining hiring labels.")
         data = automation_hiring(full)
         data["Label"] = data.Automation_Level + " · n=" + data['Group N'].astype(str)
         fig = px.bar(data, x="Label", y="Share", color="Hiring label", barmode="stack", color_discrete_map=HIRING_COLORS,
             text=data.Share.map('{:.1%}'.format), hover_data={"Profiles": True, "Group N": True, "Share": ":.1%"},
             labels={"Label": "Automation level and group size", "Share": "Share within automation level"})
         chart(fig.update_yaxes(range=[0, 1], tickformat=".0%"), 280)
-        st.caption("The association is small: Cramér’s V = 0.019; chi-square p = 0.714 under its assumptions. This does not establish that automation has no effect on real hiring.")
+        st.caption("Takeaway: high-automation profiles are not clearly more likely to carry a Declining label than medium-automation profiles; all three bars are close to one-third per label. Association is very small (Cramér’s V = 0.019; chi-square p = 0.714 under its assumptions). These supplied labels are not observed hiring changes and do not establish real-world effects.")
         values_table(data[["Automation_Level", "Hiring label", "Profiles", "Group N", "Share"]].assign(Share=data.Share.map('{:.1%}'.format)), "Read automation and hiring composition")
     elif view == "Correlations":
         st.subheader("Weak linear relationships")

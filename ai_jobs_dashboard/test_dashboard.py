@@ -98,7 +98,7 @@ class DashboardTests(unittest.TestCase):
             self.go(at, page).run()
             self.assertFalse(at.exception, page)
             if page == 'Explore profiles':
-                for view in ['Relationships', 'Salary distributions', 'Group comparisons']:
+                for view in ['Salary distributions', 'Group comparisons']:
                     at.segmented_control(key='explore_view').set_value(view).run()
                     self.assertFalse(at.exception, view)
             if page == 'Test the evidence':

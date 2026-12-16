@@ -18,7 +18,7 @@ Open the Local URL printed by Streamlit (normally http://localhost:8501). For cl
 ## Views
 
 - Overview: eight compact full-file finding cards, score distribution, hiring-label balance, and visible provenance context.
-- Profiles: group means alongside interquartile spread and visible sample sizes, small-group warnings/hiding, relationship selector (salary/growth/demand), and salary distributions.
+- Profiles: group means alongside interquartile spread and visible sample sizes, small-group warnings/hiding, and salary distributions.
 - Skills: multi-label requirements frequencies, selected-skill summary, and upskilling Yes-share by automation. Unobserved groups are omitted rather than represented as zero rates.
 - Evidence: full-file statistics, automation–hiring composition, multiple-testing sensitivity, correlation matrix, original model metrics, train/test comparison, confusion-matrix normalization, all 36 signed importances, and neutral cluster summaries.
 - Methods & data: lineage, definitions, parameters, optional profile composition, searchable selected-column profile table and matching downloads.
