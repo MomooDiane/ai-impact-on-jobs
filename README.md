@@ -59,11 +59,11 @@ Profile filters persist across exploration pages. Blank filter fields include al
 | `ai_jobs_dashboard/` | Streamlit application, bundled CSVs, charts, audit reports, screenshots, and tests |
 | `project_review/analysis/` | Original cleaning and EDA notebooks, raw/clean data, dictionary, and notebook text extracts |
 | `project_review/modeling/` | Original modeling notebook, exported metrics/figures, and saved model |
-| `source_archives/` | Original ZIP files supplied by the team |
+| `source_archives/` | Team source ZIPs; analysis archive cleaned of unrelated F1 files and macOS metadata |
 | `.streamlit/config.toml` | Theme and server configuration used when launching from the repository root |
 | `docs/dashboard-checks.yml` | Optional GitHub Actions test-workflow template |
 
-The source archive also includes an unrelated Formula 1 notebook. It is retained for archive completeness and is not used by the dashboard. The dashboard's source data and exported results are bundled and require no live services. Original notebooks are preserved as supplied and may need separate dependencies or relative-path adjustments to rerun.
+The unrelated Formula 1 notebook and its review extract have been removed. The analysis ZIP also excludes that notebook and macOS metadata; its AI jobs notebooks and datasets retain identical contents. The dashboard's source data and exported results are bundled and require no live services. Original notebooks are preserved as supplied and may need separate dependencies or relative-path adjustments to rerun.
 
 ## Verification
 

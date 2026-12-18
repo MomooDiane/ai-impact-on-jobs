@@ -29,7 +29,7 @@ Risk-band selection restricts the outcome being compared and is explicitly flagg
 
 ## Evidence and sources
 
-`data/clean_data.csv` and `data/data_dictionary.csv` come from `Data_Science_Final_Project.zip`. Other CSVs and `assets/` figures come from `AIjobsModelling.zip`. Original notebooks and the model artifact are preserved under the workspace's `project_review/` directory; they are not executed by the app. The unrelated Formula 1 notebook is excluded.
+`data/clean_data.csv` and `data/data_dictionary.csv` come from `Data_Science_Final_Project.zip`. Other CSVs and `assets/` figures come from `AIjobsModelling.zip`. Original notebooks and the model artifact are preserved under the workspace's `project_review/` directory; they are not executed by the app. The unrelated Formula 1 notebook and its review extract have been removed from the repository and the analysis source ZIP; macOS metadata was also removed from that ZIP.
 
 The classification confusion matrix is transcribed from the exported team figure: rows and columns are Growing, Stable, Declining; counts are [[77, 68, 57], [74, 69, 59], [77, 70, 49]]. Statistics on Evidence are recomputed from the cleaned CSV. Bonferroni/Holm columns are sensitivity analyses treating the six EDA tests as one family, not a claimed preregistered plan. Exported model metrics are shown as supplied, not retrained. Classification permutation importance is plotted in accuracy percentage points; its source table retains fractional score units. Cluster heatmap standardization is across four exported means for display, not the original fitted KMeans scaler.
 

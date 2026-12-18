@@ -29,7 +29,7 @@ Source abbreviations below resolve to these repository-relative paths. Notebook 
 | FIGURES | `../project_review/modeling/figures/` (`regression.png`, `confusion_matrix.png`, `feature_importance.png`, `elbow.png`, `clusters.png`) |
 | APP | `./app.py` |
 | ANALYTICS | `./analytics.py` |
-| F1 | `../project_review/analysis/Data_Science_Final_Project/f1_data_analysis.ipynb` |
+| F1 | Unrelated Formula 1 notebook reviewed during the audit; subsequently removed from the repository and source ZIP. |
 
 I read the cleaning, EDA and modeling notebook code, narrative and saved text outputs; inspected the unrelated F1 notebook for scope; reviewed all seven dashboard CSVs and their source equivalents, the dashboard calculation code and README, and visually checked the supplied confusion matrix. Model contract details come from ML cells 5 and 24–25; the serialized version was additionally checked in the artifact bytes without loading it.
 
