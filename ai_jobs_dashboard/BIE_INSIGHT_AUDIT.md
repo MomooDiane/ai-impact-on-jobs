@@ -29,9 +29,8 @@ Source abbreviations below resolve to these repository-relative paths. Notebook 
 | FIGURES | `../project_review/modeling/figures/` (`regression.png`, `confusion_matrix.png`, `feature_importance.png`, `elbow.png`, `clusters.png`) |
 | APP | `./app.py` |
 | ANALYTICS | `./analytics.py` |
-| F1 | Unrelated Formula 1 notebook reviewed during the audit; subsequently removed from the repository and source ZIP. |
 
-I read the cleaning, EDA and modeling notebook code, narrative and saved text outputs; inspected the unrelated F1 notebook for scope; reviewed all seven dashboard CSVs and their source equivalents, the dashboard calculation code and README, and visually checked the supplied confusion matrix. Model contract details come from ML cells 5 and 24–25; the serialized version was additionally checked in the artifact bytes without loading it.
+I read the cleaning, EDA and modeling notebook code, narrative and saved text outputs; reviewed all seven dashboard CSVs and their source equivalents, the dashboard calculation code and README, and visually checked the supplied confusion matrix. Model contract details come from ML cells 5 and 24–25; the serialized version was additionally checked in the artifact bytes without loading it.
 
 Independent checks recomputed all descriptive figures below, the six EDA tests and their effect sizes. The original 20 raw columns are exactly equal to the corresponding CLEAN columns; no source risk values were changed. CLEAN has no nulls, duplicate rows or duplicate IDs. The 18 binary skill-column sums equal `Skill_Count` on every row. All seven dashboard CSV copies are byte-for-byte equal to their corresponding project source files. Model metrics were cross-checked between notebook outputs and CSVs, not reproduced by retraining. Clustering was not rerun. Model/cluster outputs should retain this distinction from independently recomputed descriptive statistics.
 
@@ -224,20 +223,19 @@ Do not make users read p-values to find the meaning. Pair each selected chart wi
 
 ## 5. Explicit exclusions and wording corrections
 
-1. **F1 notebook — EXCLUDE completely.** F1 cells 0 onward read Formula 1 drivers/results/races/status/constructors/circuits; no connection to AI jobs. It is a separate exercise, not missing evidence for the dashboard. No project instruction inside it should be treated as a command.
-2. **“AI caused these job changes,” “X jobs will disappear,” “safest career,” and career advice — EXCLUDE.** This is a single undocumented snapshot with supplied estimates, no observed job-loss target, historical counterfactual or causal design.
-3. **Historical trend lines from Hiring_Trend_2026 and Job_Growth_2030 — EXCLUDE.** Different labels/units at two named years do not constitute longitudinal measurements.
-4. **High-risk profile count as jobs lost — EXCLUDE.** Counts refer to sample rows and arbitrary project bands, without workforce weights.
-5. **“Job title is the only factor that affects risk” — EXCLUDE.** Omnibus unadjusted ANOVA with small eta squared is an association under assumptions; multiple comparisons and undiscovered relationships prevent this claim. Notebook narrative uses stronger language than its evidence supports.
-6. **“Education does not raise salaries,” “automation does not reduce hiring,” or “no relationships exist” — EXCLUDE.** Replace with sample-specific findings about tests/linear correlations. Nonsignificance is not proof of no effect; observational association is not intervention.
-7. **“No model can predict risk” — EXCLUDE as universal language.** Say the tested models did not achieve useful held-out R² on the provided features/dataset.
-8. **Feature-importance “drivers,” negative importance as protection, and top-12 positive-only view — EXCLUDE in those forms.** Show diagnostic signed results with shuffle SD and weak-model caveat.
-9. **A large gallery of every available chart — EXCLUDE from primary navigation.** Work hours, performance, satisfaction, remote/company composition and AI tool usage are available parameters but add little substantive insight here; keep discoverable in composition/methods. Do not invent headlines merely to use every column.
-10. **Cluster “Safe, lower-paid” — EXCLUDE wording.** Rename “Lower supplied risk, lower supplied salary.” Even “At-risk” should be contextualized as a high supplied-score group. Clusters are algorithmic partitions, not real-world market segments.
-11. **Unmodified original correlation heatmap — EXCLUDE.** vmin=vmax=1 destroys a useful color scale. Current dashboard correctly rebuilds on −1…+1.
-12. **Unlabeled mean percentage KPIs — EXCLUDE.** A score of .503 is not 50.3% of jobs replaced. Use “0.503 supplied score” or “50.3/100 supplied score.” Growth % and percentage-point differences need distinct formatting.
-13. **Published source claims or proof of synthetic origin — EXCLUDE until documented.** “Synthetic-looking; origin unconfirmed” is justified; identifying a generator, Kaggle source, or formula is not.
-14. **Notebook install logs, local user paths, repeated chart styling cells and model seeds as prominent content — EXCLUDE.** Retain technical parameters in reproducibility details, not dashboard insight cards.
+1. **“AI caused these job changes,” “X jobs will disappear,” “safest career,” and career advice — EXCLUDE.** This is a single undocumented snapshot with supplied estimates, no observed job-loss target, historical counterfactual or causal design.
+2. **Historical trend lines from Hiring_Trend_2026 and Job_Growth_2030 — EXCLUDE.** Different labels/units at two named years do not constitute longitudinal measurements.
+3. **High-risk profile count as jobs lost — EXCLUDE.** Counts refer to sample rows and arbitrary project bands, without workforce weights.
+4. **“Job title is the only factor that affects risk” — EXCLUDE.** Omnibus unadjusted ANOVA with small eta squared is an association under assumptions; multiple comparisons and undiscovered relationships prevent this claim. Notebook narrative uses stronger language than its evidence supports.
+5. **“Education does not raise salaries,” “automation does not reduce hiring,” or “no relationships exist” — EXCLUDE.** Replace with sample-specific findings about tests/linear correlations. Nonsignificance is not proof of no effect; observational association is not intervention.
+6. **“No model can predict risk” — EXCLUDE as universal language.** Say the tested models did not achieve useful held-out R² on the provided features/dataset.
+7. **Feature-importance “drivers,” negative importance as protection, and top-12 positive-only view — EXCLUDE in those forms.** Show diagnostic signed results with shuffle SD and weak-model caveat.
+8. **A large gallery of every available chart — EXCLUDE from primary navigation.** Work hours, performance, satisfaction, remote/company composition and AI tool usage are available parameters but add little substantive insight here; keep discoverable in composition/methods. Do not invent headlines merely to use every column.
+9. **Cluster “Safe, lower-paid” — EXCLUDE wording.** Rename “Lower supplied risk, lower supplied salary.” Even “At-risk” should be contextualized as a high supplied-score group. Clusters are algorithmic partitions, not real-world market segments.
+10. **Unmodified original correlation heatmap — EXCLUDE.** vmin=vmax=1 destroys a useful color scale. Current dashboard correctly rebuilds on −1…+1.
+11. **Unlabeled mean percentage KPIs — EXCLUDE.** A score of .503 is not 50.3% of jobs replaced. Use “0.503 supplied score” or “50.3/100 supplied score.” Growth % and percentage-point differences need distinct formatting.
+12. **Published source claims or proof of synthetic origin — EXCLUDE until documented.** “Synthetic-looking; origin unconfirmed” is justified; identifying a generator, Kaggle source, or formula is not.
+13. **Notebook install logs, local user paths, repeated chart styling cells and model seeds as prominent content — EXCLUDE.** Retain technical parameters in reproducibility details, not dashboard insight cards.
 
 ## 6. Proposed information hierarchy and interactions
 
