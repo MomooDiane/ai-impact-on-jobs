@@ -6,6 +6,15 @@ DAMG6105 Data Science Eng with Python group project: data preparation, explorato
 
 The dashboard explores 3,000 supplied profiles across 20 occupations and 10 countries. It makes the evidence and limitations visible: the risk scores were already in the original CSV, their estimation method is undocumented, and the tested models performed around baseline levels. This is an academic data exploration, not a validated personal career-risk predictor.
 
+## Project team
+
+- Iqra Ashraf
+- Mouhammed Diane
+- Prasanth Jayabal
+- Maira Islam
+
+This project is a collaborative effort by all four team members, covering data preparation, exploratory analysis and statistics, machine learning, and dashboard and presentation development.
+
 ## Run the dashboard locally
 
 Install **Python 3.12** and Git, then clone this public repository. Alternatively, use **Code → Download ZIP** on GitHub.
